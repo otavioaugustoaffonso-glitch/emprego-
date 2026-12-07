@@ -28,7 +28,7 @@ export function relative(iso: string | null | undefined): string {
   const diff = Date.now() - new Date(iso).getTime();
   const future = diff < 0;
   const m = Math.round(Math.abs(diff) / 60000);
-  const txt = m < 1 ? "agora" : m < 60 ? `${m} min` : m < 60 * 24 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} dias`;
+  const txt = m < 1 ? "agora" : m < 60 ? `${m} min` : m < 60 * 24 ? `${Math.round(m / 60)} h` : Math.round(m / 1440) === 1 ? "1 dia" : `${Math.round(m / 1440)} dias`;
   if (txt === "agora") return txt;
   return future ? `em ${txt}` : `há ${txt}`;
 }

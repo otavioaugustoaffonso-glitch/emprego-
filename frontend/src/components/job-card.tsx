@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Badge, Score } from "@/components/ui";
-import { fmtDate, MODE_LABEL, relative, salaryLabel, STATUS_LABEL } from "@/lib/format";
+import { fmtDate, MODE_LABEL, relative, salaryLabel, scoreBg, scoreTone, STATUS_LABEL } from "@/lib/format";
 import type { JobItem } from "@/lib/types";
 
 function shortDate(iso: string | null) {
@@ -115,5 +115,42 @@ export function JobTable({ jobs, selected = [], onSelect, compact }: { jobs: Job
         ))}
       </ul>
     </>
+  );
+}
+
+/** Grade de vagas em destaque (painel): nota grande, título e contexto essencial. */
+export function JobTiles({ jobs }: { jobs: JobItem[] }) {
+  return (
+    <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-b-lg bg-line sm:grid-cols-2">
+      {jobs.map((j) => (
+        <li key={j.id} className="bg-surface">
+          <Link href={`/vagas/${j.id}`} className="group flex h-full flex-col gap-3 p-4 transition-colors duration-100 hover:bg-subtle">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 truncate text-xs text-ink-3">
+                  {j.is_new && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" title="Nova" />}
+                  <span className="truncate">{j.company || "Empresa não informada"}</span>
+                </div>
+                <h3 className="mt-1 line-clamp-2 text-sm font-medium leading-5 group-hover:underline">{j.title}</h3>
+              </div>
+              <div className="shrink-0 text-right">
+                <div className={clsx("text-2xl font-semibold leading-none tracking-tight tabular-nums", scoreTone(j.score))}>{j.score}</div>
+                <div className="mt-1.5 h-1 w-10 overflow-hidden rounded-full bg-subtle group-hover:bg-hover">
+                  <div className={clsx("h-full rounded-full", scoreBg(j.score))} style={{ width: `${Math.max(j.score, 3)}%` }} />
+                </div>
+              </div>
+            </div>
+            <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-2">
+              {j.work_mode && <span>{MODE_LABEL[j.work_mode]}</span>}
+              {j.work_mode && <span className="text-line-strong">·</span>}
+              <span className="max-w-[60%] truncate">{j.location || "Local não informado"}</span>
+              <span className="text-line-strong">·</span>
+              <span className="text-ink-3">{j.posted_at ? relative(j.posted_at) : `encontrada ${relative(j.discovered_at)}`}</span>
+              <span className="ml-auto flex gap-1"><JobFlags job={j} /></span>
+            </div>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

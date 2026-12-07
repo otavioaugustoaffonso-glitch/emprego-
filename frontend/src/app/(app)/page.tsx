@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/app-shell";
 import { RankList, VerticalBars } from "@/components/charts";
-import { JobTable } from "@/components/job-card";
+import { JobTiles } from "@/components/job-card";
 import { Alert, Empty, Loading, Metric, MetricStrip, PageHeader, Section, Spinner, StatusDot } from "@/components/ui";
 import { get, post } from "@/lib/api";
 import { fmtDate, relative } from "@/lib/format";
@@ -124,6 +124,7 @@ export default function DashboardPage() {
       </MetricStrip>
 
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
         <Section
           title="Maiores compatibilidades"
           description="Vagas ativas ordenadas pela nota do seu perfil"
@@ -135,11 +136,31 @@ export default function DashboardPage() {
           }
         >
           {data.top_matches.length ? (
-            <JobTable jobs={data.top_matches} compact />
+            <JobTiles jobs={data.top_matches} />
           ) : (
             <Empty title="Nenhuma vaga encontrada ainda">Rode uma pesquisa para começar a receber vagas compatíveis.</Empty>
           )}
         </Section>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <Section title="Por fonte">
+              {data.by_source.length ? <RankList data={data.by_source.slice(0, 6)} total={data.total_jobs} /> : <p className="py-6 text-center text-13 text-ink-3">Sem dados ainda</p>}
+            </Section>
+
+            {modeTotal > 0 && (
+              <Section title="Modalidade">
+                <RankList
+                  total={modeTotal}
+                  data={[
+                    { name: "Remoto", value: data.remote },
+                    { name: "Híbrido", value: data.hybrid },
+                    { name: "Presencial", value: data.onsite },
+                    { name: "Não informado", value: data.mode_unknown },
+                  ].filter((d) => d.value > 0)}
+                />
+              </Section>
+            )}
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-1 xl:content-start">
           <Section title="Descobertas por dia" description="Últimos 14 dias">
@@ -154,23 +175,6 @@ export default function DashboardPage() {
             <VerticalBars data={data.score_distribution} x="range" y="value" label="Vagas" height={130} />
           </Section>
 
-          <Section title="Por fonte">
-            {data.by_source.length ? <RankList data={data.by_source.slice(0, 6)} total={data.total_jobs} /> : <p className="py-6 text-center text-13 text-ink-3">Sem dados ainda</p>}
-          </Section>
-
-          {modeTotal > 0 && (
-            <Section title="Modalidade">
-              <RankList
-                total={modeTotal}
-                data={[
-                  { name: "Remoto", value: data.remote },
-                  { name: "Híbrido", value: data.hybrid },
-                  { name: "Presencial", value: data.onsite },
-                  { name: "Não informado", value: data.mode_unknown },
-                ].filter((d) => d.value > 0)}
-              />
-            </Section>
-          )}
         </div>
       </div>
     </>
