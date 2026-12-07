@@ -139,6 +139,21 @@ O `Dockerfile` da raiz gera **um único serviço** com a tela, a API e o agendad
 Não mantenha mais de uma réplica: o agendador embutido deve rodar em uma só instância.
 As chaves de API (SerpAPI, IA, Telegram…) podem ser cadastradas depois pela tela Configurações.
 
+## Publicar no Vercel (com banco e agendamento no Supabase)
+
+São **dois projetos no Vercel** importados do mesmo repositório:
+
+| Projeto | Root Directory | Variáveis |
+|---|---|---|
+| **API** (ex.: `jobfinder-api`) | `backend` | `DATABASE_URL` = URL do *Transaction pooler* do Supabase (porta 6543) com a senha · `SECRET_KEY` = texto aleatório longo · `TASK_MODE=inline` · `COOKIE_SECURE=true` · `CRON_SECRET` = segredo do agendador |
+| **Tela** (ex.: `jobfinder`) | `frontend` | `BACKEND_URL` = endereço da API, ex.: `https://jobfinder-api.vercel.app` |
+
+* No Vercel não há processo contínuo: a pesquisa roda dentro da requisição (`TASK_MODE=inline`,
+  até 5 min por chamada) e o **agendamento é feito pelo Supabase** (pg_cron + pg_net), que chama
+  `/api/cron/searches` a cada 10 min, `/reminders` a cada 15 min, `/links` a cada 3 h e `/weekly` às segundas.
+  A URL da API e o `CRON_SECRET` ficam no Vault do Supabase (`jobfinder_api_url`, `jobfinder_cron_secret`).
+* Depois de criar sua conta, defina `ALLOW_REGISTRATION=false` no projeto da API e faça *Redeploy*.
+
 ## Executar sem Docker
 
 Requisitos: Python 3.12+, Node 20+, PostgreSQL 14+ e (opcional) Redis.
