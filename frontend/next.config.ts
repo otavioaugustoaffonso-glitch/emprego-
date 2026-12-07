@@ -7,7 +7,8 @@ const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:8000";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  output: "standalone",
+  // No Vercel o build é gerenciado pela plataforma; "standalone" só para Docker.
+  output: process.env.VERCEL ? undefined : "standalone",
   experimental: {
     // A busca manual (/api/searches/run?wait=true) pode levar alguns minutos; o padrão do proxy é 30 s.
     proxyTimeout: 300_000,
