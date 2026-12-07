@@ -37,11 +37,12 @@ def compute_next_run(sp: SearchProfile, now: datetime | None = None, tz_name: st
     return nxt if nxt > now else now + timedelta(minutes=1)
 
 
-def claim_due_profiles(db: Session, now: datetime | None = None) -> list[int]:
+def claim_due_profiles(db: Session, now: datetime | None = None, limit: int | None = None) -> list[int]:
     """Seleciona perfis vencidos e reserva-os (move next_run_at) para evitar execução dupla."""
     now = now or datetime.now(timezone.utc)
     due = db.scalars(
         select(SearchProfile).where(SearchProfile.is_active.is_(True), SearchProfile.next_run_at.is_not(None), SearchProfile.next_run_at <= now)
+        .order_by(SearchProfile.next_run_at).limit(limit)
     ).all()
     claimed = []
     for sp in due:

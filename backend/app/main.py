@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
-from app.api.routes import applications, auth, jobs, misc, profile, searches, settings as settings_routes, sources
+from app.api.routes import applications, auth, cron, jobs, misc, profile, searches, settings as settings_routes, sources
 from app.core.config import settings
 from app.core.logging import setup_logging
 from app.db.session import SessionLocal
@@ -71,5 +71,5 @@ async def unhandled(request: Request, exc: Exception):
     return JSONResponse(status_code=500, content={"detail": "Erro interno. Consulte os logs do servidor."})
 
 
-for r in (auth.router, profile.router, searches.router, jobs.router, applications.router, sources.router, settings_routes.router, misc.router):
+for r in (auth.router, profile.router, searches.router, jobs.router, applications.router, sources.router, settings_routes.router, misc.router, cron.router):
     app.include_router(r)

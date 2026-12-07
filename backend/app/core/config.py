@@ -31,7 +31,13 @@ class Settings(BaseSettings):
 
     # Execução de tarefas: "celery" (Redis + worker + beat) ou "embedded"
     # (agendador dentro do processo da API, útil sem Docker).
+    # "inline" = sem processo em segundo plano (Vercel/serverless): a pesquisa roda dentro da
+    # própria requisição e o agendamento é disparado de fora em /api/cron/{tarefa}.
     task_mode: str = "celery"
+    # Protege /api/cron/*: quem chama envia "Authorization: Bearer <CRON_SECRET>".
+    cron_secret: str = ""
+    # Vercel define VERCEL=1; em funções serverless não mantemos pool de conexões.
+    vercel: str = ""
     scheduler_tick_seconds: int = 60
 
     # Requisições HTTP às fontes
