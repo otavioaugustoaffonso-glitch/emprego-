@@ -22,6 +22,7 @@ from app.services.normalize import (
     canonical_url,
     detect_seniority,
     detect_work_mode,
+    salary_from_description,
     job_fingerprint,
     normalize_company,
     parse_location,
@@ -59,6 +60,11 @@ def get_or_create_company(db: Session, name: str | None, ats: tuple[str, str] | 
 def _apply(job: Job, raw: RawJob, overwrite: bool) -> None:
     """Copia campos do RawJob. Com overwrite=False só preenche lacunas (nunca apaga dado real)."""
     loc = parse_location(raw.location)
+    if raw.salary_min is None and raw.salary_max is None and not raw.salary_text:
+        sal = salary_from_description(raw.description)
+        if sal:
+            raw.salary_min, raw.salary_max, raw.salary_currency, raw.salary_period = sal.min, sal.max, sal.currency, sal.period
+            raw.salary_text = f"{sal.text} (informado na descrição)"
     fields = {
         "title": raw.title[:500], "company_name": (raw.company or None) and raw.company[:255], "description": raw.description,
         "location": raw.location and raw.location[:255], "city": loc.city and loc.city[:120], "state": loc.state, "country": loc.country,

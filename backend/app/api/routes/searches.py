@@ -86,7 +86,10 @@ def manual_search(data: ManualSearchIn, wait: bool = False, user: User = Depends
     search_limiter.hit(f"search:{user.id}")
     overrides = data.model_dump()
     if not (data.titles or data.keywords or data.companies):
-        raise HTTPException(422, "Informe ao menos um cargo, palavra-chave ou empresa.")
+        # Sem termos na busca manual, usa os cargos do perfil (desejados ou atual).
+        prof = db.scalar(select(ProfessionalProfile).where(ProfessionalProfile.user_id == user.id))
+        if not prof or not (prof.desired_titles or prof.current_title):
+            raise HTTPException(422, "Informe ao menos um cargo, palavra-chave ou empresa (ou preencha os cargos desejados no perfil).")
     if data.companies and not (data.titles or data.keywords):
         overrides["keywords"] = []
         overrides["titles"] = []

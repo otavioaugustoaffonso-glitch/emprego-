@@ -108,3 +108,26 @@ def test_relative_dates():
     assert parse_relative_date("3 days ago") is not None
     assert parse_relative_date("há 1 semana") is not None
     assert parse_relative_date("qualquer coisa") is None
+
+
+def test_salary_from_description_only_on_pay_lines():
+    from app.services.normalize import salary_from_description
+
+    s = salary_from_description("Intro.\nThe compensation range is $1,500 - $2,700 USD per month.\nMore text.")
+    assert (s.min, s.max, s.currency, s.period) == (1500, 2700, "USD", "month")
+    s = salary_from_description("Salário: R$ 6.000 a R$ 8.000 + benefícios")
+    assert (s.min, s.max, s.currency) == (6000, 8000, "BRL")
+    # valores que não são salário nunca viram salário
+    assert salary_from_description("We raised $50M in Series B.") is None
+    assert salary_from_description("Benefícios: VR de R$ 800 por mês") is None
+    assert salary_from_description(None) is None
+
+
+def test_stack_outside_requirements_counts_as_desirable():
+    from app.services.job_parser import extract_job_requirements
+
+    desc = ("Requirements:\n- You have high standards.\n- You deliver results.\n\n"
+            "About us:\n- Golang backend, React front-end\n- Kubernetes\n- AWS")
+    r = extract_job_requirements("Software Engineer", desc)
+    assert r["skills_required"] == []
+    assert {"React", "Kubernetes", "AWS"} <= set(r["skills_desirable"])

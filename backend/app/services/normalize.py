@@ -329,3 +329,23 @@ def parse_date(value) -> datetime | None:
         return dt.astimezone(timezone.utc)
     except (ValueError, TypeError, OverflowError):
         return None
+
+
+_SALARY_LINE = re.compile(
+    r"\b(sal[aá]rio|remunera[cç][aã]o|faixa salarial|bolsa[- ]aux[ií]lio|salary|compensation|pay range|base pay|wage)\b", re.I)
+
+
+def salary_from_description(description: str | None) -> Salary | None:
+    """Procura salário explícito na descrição, apenas em linhas que falam de remuneração.
+
+    Nunca estima: se nenhuma linha com palavra de remuneração trouxer um valor com moeda, retorna None.
+    """
+    if not description:
+        return None
+    for line in re.split(r"[\n|]+|(?<=[.!?])\s+", description):
+        if len(line) > 400 or not _SALARY_LINE.search(line):
+            continue
+        sal = parse_salary(line)
+        if sal and (sal.min or sal.max) and (sal.min or sal.max) >= 100:
+            return sal
+    return None

@@ -152,3 +152,14 @@ def test_user_isolation(client, monkeypatch):
     hb = {"Authorization": f"Bearer {b['access_token']}"}
     assert client.get(f"/api/jobs/{jid}", headers=hb).status_code == 404
     assert client.get("/api/jobs", headers=hb).json()["total"] == 0
+
+
+def test_manual_search_without_terms_uses_profile_titles(auth_client, monkeypatch):
+    monkeypatch.setattr(runner_mod, "all_connectors", lambda: [FakeConnector()])
+    # perfil sem cargos -> pede um termo
+    r = auth_client.post("/api/searches/run?wait=true", json={})
+    assert r.status_code == 422
+    auth_client.put("/api/profile", json=PROFILE)
+    r = auth_client.post("/api/searches/run?wait=true", json={})
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] in ("success", "partial")

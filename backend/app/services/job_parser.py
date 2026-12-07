@@ -167,6 +167,10 @@ def extract_job_requirements(title: str, description: str | None, extra_terms: l
     if not sections["required"] and not sections["desirable"] and not sections["unclassified"]:
         # Sem seções: tudo que aparece no texto é considerado requisito não classificado
         skills_required = find_skills(full, "tech", extra_terms)
+    elif not skills_required and not skills_desirable:
+        # As seções encontradas não citam tecnologias, mas a descrição cita (ex.: "Technical Stack:" fora
+        # de um cabeçalho de requisitos). Tratamos como desejáveis: são citadas, não exigidas explicitamente.
+        skills_desirable = find_skills(full, "tech", extra_terms)
     return {
         "required": sections["required"],
         "desirable": sections["desirable"],
