@@ -59,28 +59,28 @@ function SourceCard({ s, onChange }: { s: Source; onChange: () => void }) {
   };
 
   return (
-    <div className="card p-4">
+    <div className="card min-w-0 p-4">
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold">{s.name}</span>
             <Badge tone={STATUS_TONE[s.status] || "gray"}>{STATUS_TEXT[s.status] || s.status}</Badge>
             <Badge>{KIND_LABEL[s.kind] || s.kind}</Badge>
-            {s.paid && <Badge tone="amber">{s.paid}</Badge>}
+            {s.paid && <span className="w-full text-xs text-warn">{s.paid}</span>}
           </div>
-          <p className="mt-1 text-sm text-slate-500">{s.description}</p>
+          <p className="mt-1 text-13 text-ink-3">{s.description}</p>
           {!s.configured && s.config_message && (
-            <p className="mt-1 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+            <p className="mt-1 flex items-center gap-1 text-xs text-warn">
               <KeyRound className="h-3.5 w-3.5" /> {s.config_message} <Link className="underline" href="/configuracoes">Configurar</Link>
             </p>
           )}
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-ink-3">
             {s.provider_only ? "Usado pelas fontes “via buscador”. " : ""}
             Consultas nas últimas 24 h: {s.queries_24h}{s.daily_quota ? ` / ${s.user_daily_quota || s.daily_quota}` : ""}
             {s.errors_24h ? ` · ${s.errors_24h} com erro` : ""}
             {s.last_run_at ? ` · última execução ${relative(s.last_run_at)}` : ""}
           </p>
-          {s.last_error && s.status === "error" && <p className="mt-1 break-words text-xs text-rose-600">Último erro: {s.last_error}</p>}
+          {s.last_error && s.status === "error" && <p className="mt-1 break-words text-xs text-danger">Último erro: {s.last_error}</p>}
         </div>
         <div className="flex items-center gap-2">
           {!s.provider_only && <Toggle checked={s.enabled} onChange={toggle} label={s.enabled ? "Ativa" : "Inativa"} />}
@@ -101,8 +101,8 @@ function SourceCard({ s, onChange }: { s: Source; onChange: () => void }) {
         </div>
       )}
       {open && (
-        <div className="mt-4 space-y-4 border-t border-slate-200 pt-4 dark:border-slate-800">
-          <p className="text-xs text-slate-500"><strong>Termos e limites:</strong> {s.terms_note}</p>
+        <div className="mt-4 space-y-4 border-t border-line pt-4">
+          <p className="text-xs text-ink-3"><strong>Termos e limites:</strong> {s.terms_note}</p>
           {isAts && (
             <>
               <Field label="Empresas monitoradas (identificador da página de carreiras)" hint={`Ex.: para boards.greenhouse.io/nubank use “nubank”. Padrão: ${s.default_companies.join(", ") || "nenhuma"}. Empresas encontradas via Google também são adicionadas automaticamente.`}>
@@ -117,17 +117,17 @@ function SourceCard({ s, onChange }: { s: Source; onChange: () => void }) {
           <button className="btn-primary" onClick={save}><Save className="h-4 w-4" /> Salvar</button>
           <div>
             <span className="label">Histórico de consultas</span>
-            {!history ? <Spinner /> : history.length === 0 ? <p className="text-sm text-slate-500">Nenhuma consulta registrada.</p> : (
+            {!history ? <Spinner /> : history.length === 0 ? <p className="text-13 text-ink-3">Nenhuma consulta registrada.</p> : (
               <div className="max-h-64 overflow-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="text-slate-500"><tr><th className="py-1 pr-2">Quando</th><th className="pr-2">Consulta</th><th className="pr-2">Resultados</th><th>Situação</th></tr></thead>
+                  <thead className="text-ink-3"><tr><th className="py-1 pr-2">Quando</th><th className="pr-2">Consulta</th><th className="pr-2">Resultados</th><th>Situação</th></tr></thead>
                   <tbody>
                     {history.map((h, i) => (
-                      <tr key={i} className="border-t border-slate-100 align-top dark:border-slate-800">
+                      <tr key={i} className="border-t border-line align-top">
                         <td className="whitespace-nowrap py-1 pr-2">{fmtDate(h.created_at, true)}</td>
                         <td className="pr-2">{h.query}</td>
                         <td className="pr-2">{h.results}</td>
-                        <td className={h.status === "error" ? "text-rose-600" : ""}>{h.status === "error" ? h.error : h.status}{h.duration_ms != null ? ` · ${(h.duration_ms / 1000).toFixed(1)} s` : ""}</td>
+                        <td className={h.status === "error" ? "text-danger" : ""}>{h.status === "error" ? h.error : h.status}{h.duration_ms != null ? ` · ${(h.duration_ms / 1000).toFixed(1)} s` : ""}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -160,7 +160,7 @@ export default function SourcesPage() {
       <div className="space-y-8">
         {groups.map(([title, list]) => list.length > 0 && (
           <section key={title}>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{title}</h2>
+            <h2 className="mb-3 text-xs font-medium text-ink-3">{title}</h2>
             <div className="space-y-3">{list.map((s) => <SourceCard key={s.key} s={s} onChange={load} />)}</div>
           </section>
         ))}

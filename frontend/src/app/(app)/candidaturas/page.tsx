@@ -1,12 +1,13 @@
 "use client";
 
-import { Bell, CheckCircle2, ExternalLink, Flag, Plus, StickyNote, Trash2, X } from "lucide-react";
+import clsx from "clsx";
+import { ArrowUpRight, Bell, Check, Flag, SquareKanban, Plus, StickyNote, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { ReactNode, useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/app-shell";
-import { Badge, Empty, Field, Loading, PageHeader } from "@/components/ui";
+import { Empty, Field, Loading, PageHeader } from "@/components/ui";
 import { del, get, patch, post, put } from "@/lib/api";
-import { fmtDate, STATUS_LABEL } from "@/lib/format";
+import { fmtDate, scoreTone, STATUS_LABEL } from "@/lib/format";
 
 interface AppItem {
   id: number;
@@ -22,8 +23,8 @@ interface AppItem {
 }
 
 const COLUMNS = Object.keys(STATUS_LABEL);
-const EVENT_ICON: Record<string, React.ReactNode> = {
-  status: <Flag className="h-3.5 w-3.5" />, stage: <CheckCircle2 className="h-3.5 w-3.5" />, note: <StickyNote className="h-3.5 w-3.5" />, reminder: <Bell className="h-3.5 w-3.5" />,
+const EVENT_ICON: Record<string, ReactNode> = {
+  status: <Flag className="h-3 w-3" />, stage: <Check className="h-3 w-3" />, note: <StickyNote className="h-3 w-3" />, reminder: <Bell className="h-3 w-3" />,
 };
 
 function Drawer({ id, onClose, onChange }: { id: number; onClose: () => void; onChange: () => void }) {
@@ -35,14 +36,20 @@ function Drawer({ id, onClose, onChange }: { id: number; onClose: () => void; on
   useEffect(() => {
     get<AppItem>(`/applications/${id}`).then((d) => { setA(d); setNotes(d.notes || ""); });
   }, [id]);
-  if (!a) return null;
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [onClose]);
+
   const update = async (body: Record<string, unknown>) => {
+    if (!a) return;
     const d = await put<AppItem>(`/applications/by-job/${a.job_id}`, { status: a.status, ...body });
     setA(d);
     onChange();
   };
   const addEvent = async () => {
-    if (!ev.title) return;
+    if (!a || !ev.title) return;
     try {
       const d = await post<AppItem>(`/applications/${a.id}/events`, { ...ev, due_at: ev.due_at ? new Date(ev.due_at).toISOString() : null });
       setA(d);
@@ -51,78 +58,119 @@ function Drawer({ id, onClose, onChange }: { id: number; onClose: () => void; on
       toast((e as Error).message, "error");
     }
   };
+
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
-      <div className="h-full w-full max-w-lg overflow-y-auto bg-white p-6 shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-start justify-between gap-2">
-          <div>
-            <Link href={`/vagas/${a.job_id}`} className="text-lg font-semibold hover:text-brand-600">{a.job?.title}</Link>
-            <p className="text-sm text-slate-500">{a.job?.company || "Empresa não informada"}</p>
-            {a.job && <a href={a.job.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-brand-600">Vaga original <ExternalLink className="h-3 w-3" /></a>}
-          </div>
-          <button className="btn-ghost p-1" onClick={onClose} aria-label="Fechar"><X className="h-5 w-5" /></button>
-        </div>
-        <div className="space-y-5">
-          <Field label="Etapa">
-            <select className="input" value={a.status} onChange={(e) => update({ status: e.target.value })}>
-              {COLUMNS.map((c) => <option key={c} value={c}>{STATUS_LABEL[c]}</option>)}
-            </select>
-          </Field>
-          <Field label="Data da candidatura" hint="Registro manual: o JobFinder nunca se candidata por você.">
-            <input className="input" type="date" value={a.applied_at ? a.applied_at.slice(0, 10) : ""} onChange={(e) => update({ applied_at: e.target.value ? new Date(e.target.value + "T12:00:00").toISOString() : null })} />
-          </Field>
-          <Field label="Observações">
-            <textarea className="input min-h-[90px]" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (a.notes || "") && update({ notes })} />
-          </Field>
-          <div>
-            <span className="label">Contatos</span>
-            <ul className="mb-2 space-y-1 text-sm">
-              {a.contacts.map((c, i) => (
-                <li key={i} className="flex items-center justify-between rounded bg-slate-50 px-2 py-1 dark:bg-slate-800/50">
-                  <span>{c.name} {c.role && `· ${c.role}`} {c.email && `· ${c.email}`} {c.phone && `· ${c.phone}`}</span>
-                  <button className="text-slate-400 hover:text-rose-600" onClick={() => update({ contacts: a.contacts.filter((_, j) => j !== i) })} aria-label="Remover contato"><Trash2 className="h-3.5 w-3.5" /></button>
-                </li>
-              ))}
-            </ul>
-            <div className="grid grid-cols-2 gap-2">
-              <input className="input" placeholder="Nome" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
-              <input className="input" placeholder="Cargo" value={contact.role} onChange={(e) => setContact({ ...contact, role: e.target.value })} />
-              <input className="input" placeholder="E-mail" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
-              <input className="input" placeholder="Telefone" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
+    <div className="fixed inset-0 z-50 flex animate-fade-in justify-end bg-black/25" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="Detalhes da candidatura"
+        className="flex h-full w-full max-w-[480px] animate-slide-in flex-col border-l border-line bg-surface shadow-pop" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+          {a ? (
+            <div className="min-w-0">
+              <Link href={`/vagas/${a.job_id}`} className="block text-sm font-semibold hover:underline">{a.job?.title}</Link>
+              <p className="mt-0.5 text-xs text-ink-3">
+                {a.job?.company || "Empresa não informada"}
+                {a.job && <> · <a href={a.job.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 hover:text-ink">vaga original <ArrowUpRight className="h-3 w-3" /></a></>}
+              </p>
             </div>
-            <button className="btn-ghost mt-1 text-xs" disabled={!contact.name} onClick={() => { update({ contacts: [...a.contacts, contact] }); setContact({ name: "", role: "", email: "", phone: "" }); }}><Plus className="h-3 w-3" /> Adicionar contato</button>
-          </div>
-          <div>
-            <span className="label">Etapas, observações e lembretes</span>
-            <div className="grid grid-cols-3 gap-2">
-              <select className="input" value={ev.kind} onChange={(e) => setEv({ ...ev, kind: e.target.value })}>
-                <option value="stage">Etapa do processo</option><option value="note">Observação</option><option value="reminder">Lembrete</option>
-              </select>
-              <input className="input col-span-2" placeholder="Título (ex.: Entrevista técnica)" value={ev.title} onChange={(e) => setEv({ ...ev, title: e.target.value })} />
-              <input className="input col-span-2" placeholder="Detalhes" value={ev.details} onChange={(e) => setEv({ ...ev, details: e.target.value })} />
-              <input className="input" type="datetime-local" value={ev.due_at} onChange={(e) => setEv({ ...ev, due_at: e.target.value })} aria-label="Data" />
-            </div>
-            <button className="btn-secondary mt-2" onClick={addEvent}><Plus className="h-4 w-4" /> Registrar</button>
-            <ol className="mt-4 space-y-2 border-l border-slate-200 pl-4 dark:border-slate-700">
-              {a.events?.map((e) => (
-                <li key={e.id} className="text-sm">
-                  <div className="flex items-center gap-2">
-                    {EVENT_ICON[e.kind]}
-                    <span className={e.done ? "line-through opacity-60" : "font-medium"}>{e.title}</span>
-                    {e.kind === "reminder" && !e.done && (
-                      <button className="text-xs text-brand-600" onClick={async () => setA(await patch(`/applications/${a.id}/events/${e.id}`, { done: true }))}>concluir</button>
-                    )}
-                    {e.kind !== "status" && <button className="ml-auto text-slate-400 hover:text-rose-600" onClick={async () => setA(await del(`/applications/${a.id}/events/${e.id}`))} aria-label="Excluir"><Trash2 className="h-3.5 w-3.5" /></button>}
-                  </div>
-                  {e.details && <p className="text-xs text-slate-500">{e.details}</p>}
-                  <p className="text-[11px] text-slate-400">{e.due_at ? `Para ${fmtDate(e.due_at, true)} · ` : ""}registrado {fmtDate(e.created_at, true)}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
+          ) : <span />}
+          <button className="btn-icon -mr-2 -mt-1" onClick={onClose} aria-label="Fechar"><X className="h-4 w-4" /></button>
         </div>
+
+        {!a ? <div className="p-5"><Loading rows={3} /></div> : (
+          <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Etapa">
+                <select className="input" value={a.status} onChange={(e) => update({ status: e.target.value })}>
+                  {COLUMNS.map((c) => <option key={c} value={c}>{STATUS_LABEL[c]}</option>)}
+                </select>
+              </Field>
+              <Field label="Data da candidatura">
+                <input className="input" type="date" value={a.applied_at ? a.applied_at.slice(0, 10) : ""} onChange={(e) => update({ applied_at: e.target.value ? new Date(e.target.value + "T12:00:00").toISOString() : null })} />
+              </Field>
+              <p className="col-span-2 -mt-1 text-xs text-ink-3">Registro manual. O JobFinder nunca se candidata por você.</p>
+            </div>
+
+            <Field label="Observações">
+              <textarea className="input h-auto min-h-[88px] py-2" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (a.notes || "") && update({ notes })} />
+            </Field>
+
+            <div>
+              <span className="label">Contatos</span>
+              {a.contacts.length > 0 && (
+                <ul className="mb-2 divide-y divide-line rounded-md border border-line text-13">
+                  {a.contacts.map((c, i) => (
+                    <li key={i} className="flex items-center justify-between gap-2 px-3 py-1.5">
+                      <span className="min-w-0 truncate"><span className="font-medium">{c.name}</span><span className="text-ink-3">{[c.role, c.email, c.phone].filter(Boolean).map((x) => ` · ${x}`)}</span></span>
+                      <button className="text-ink-3 hover:text-danger" onClick={() => update({ contacts: a.contacts.filter((_, j) => j !== i) })} aria-label="Remover contato"><Trash2 className="h-3.5 w-3.5" /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <input className="input" placeholder="Nome" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
+                <input className="input" placeholder="Cargo" value={contact.role} onChange={(e) => setContact({ ...contact, role: e.target.value })} />
+                <input className="input" placeholder="E-mail" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
+                <input className="input" placeholder="Telefone" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
+              </div>
+              <button className="btn-ghost btn-sm mt-1.5 -ml-2" disabled={!contact.name} onClick={() => { update({ contacts: [...a.contacts, contact] }); setContact({ name: "", role: "", email: "", phone: "" }); }}>
+                <Plus className="h-3.5 w-3.5" /> Adicionar contato
+              </button>
+            </div>
+
+            <div>
+              <span className="label">Linha do tempo</span>
+              <div className="space-y-2 rounded-md border border-line p-3">
+                <div className="grid grid-cols-3 gap-2">
+                  <select className="input" value={ev.kind} onChange={(e) => setEv({ ...ev, kind: e.target.value })} aria-label="Tipo">
+                    <option value="stage">Etapa</option><option value="note">Observação</option><option value="reminder">Lembrete</option>
+                  </select>
+                  <input className="input col-span-2" placeholder="Título (ex.: Entrevista técnica)" value={ev.title} onChange={(e) => setEv({ ...ev, title: e.target.value })} />
+                  <input className="input col-span-3 sm:col-span-2" placeholder="Detalhes" value={ev.details} onChange={(e) => setEv({ ...ev, details: e.target.value })} />
+                  <input className="input col-span-3 sm:col-span-1" type="datetime-local" value={ev.due_at} onChange={(e) => setEv({ ...ev, due_at: e.target.value })} aria-label="Data" />
+                </div>
+                <div className="flex justify-end"><button className="btn-secondary btn-sm" onClick={addEvent} disabled={!ev.title}><Plus className="h-3.5 w-3.5" /> Registrar</button></div>
+              </div>
+              <ol className="mt-4 space-y-3">
+                {a.events?.map((e) => (
+                  <li key={e.id} className="group flex gap-3 text-13">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line bg-subtle text-ink-3">{EVENT_ICON[e.kind]}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className={e.done ? "text-ink-3 line-through" : "font-medium"}>{e.title}</span>
+                        {e.kind === "reminder" && !e.done && (
+                          <button className="text-xs text-accent-ink hover:underline" onClick={async () => setA(await patch(`/applications/${a.id}/events/${e.id}`, { done: true }))}>concluir</button>
+                        )}
+                        {e.kind !== "status" && (
+                          <button className="ml-auto text-ink-3 opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 focus:opacity-100" onClick={async () => setA(await del(`/applications/${a.id}/events/${e.id}`))} aria-label="Excluir">
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      {e.details && <p className="text-xs text-ink-2">{e.details}</p>}
+                      <p className="text-2xs text-ink-3">{e.due_at ? `Para ${fmtDate(e.due_at, true)} · ` : ""}registrado {fmtDate(e.created_at, true)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+function AppRow({ a, onOpen, draggable, onDragStart }: { a: AppItem; onOpen: () => void; draggable?: boolean; onDragStart?: () => void }) {
+  return (
+    <button draggable={draggable} onDragStart={onDragStart} onClick={onOpen}
+      className="w-full rounded-md border border-line bg-surface px-3 py-2.5 text-left transition-[border-color,box-shadow] duration-100 hover:border-line-strong hover:shadow-[0_1px_2px_rgb(0_0_0/0.05)] active:bg-subtle">
+      <div className="line-clamp-2 text-13 font-medium leading-5">{a.job?.title}</div>
+      <div className="mt-0.5 truncate text-xs text-ink-3">{a.job?.company || "Empresa não informada"}</div>
+      <div className="mt-2 flex items-center justify-between text-2xs text-ink-3">
+        {a.score != null ? <span className={clsx("font-semibold tabular-nums", scoreTone(a.score))}>{a.score}</span> : <span />}
+        <span>{a.applied_at ? `aplicado ${fmtDate(a.applied_at)}` : `atualizado ${fmtDate(a.updated_at)}`}</span>
+      </div>
+    </button>
   );
 }
 
@@ -130,13 +178,16 @@ export default function ApplicationsPage() {
   const [apps, setApps] = useState<AppItem[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [dragging, setDragging] = useState<AppItem | null>(null);
+  const [over, setOver] = useState<string | null>(null);
   const load = useCallback(() => get<AppItem[]>("/applications").then(setApps), []);
+  const close = useCallback(() => setOpen(null), []);
   useEffect(() => {
     load();
   }, [load]);
   if (!apps) return <Loading />;
 
   const move = async (a: AppItem, status: string) => {
+    setOver(null);
     if (a.status === status) return;
     setApps(apps.map((x) => (x.id === a.id ? { ...x, status } : x)));
     await put(`/applications/by-job/${a.job_id}`, { status });
@@ -145,63 +196,53 @@ export default function ApplicationsPage() {
 
   return (
     <>
-      <PageHeader title="Candidaturas" subtitle="Toque num cartão para mudar a etapa e registrar observações, contatos e lembretes. No computador, também dá para arrastar entre as etapas." />
+      <PageHeader title="Candidaturas" subtitle="Acompanhe cada vaga por etapa. No computador, arraste entre as colunas; no celular, toque para mudar a etapa." />
       {apps.length === 0 ? (
-        <Empty title="Nenhuma vaga em acompanhamento">Abra uma vaga e mude a etapa para “Interessante” ou “Quero me candidatar”.</Empty>
+        <div className="panel">
+          <Empty icon={<SquareKanban className="h-4 w-4" />} title="Nenhuma vaga em acompanhamento" action={<Link href="/vagas" className="btn-secondary">Ver vagas</Link>}>
+            Abra uma vaga e mude a etapa para Interessante ou Quero me candidatar.
+          </Empty>
+        </div>
       ) : (
         <>
-        {/* Celular: lista agrupada por etapa (arrastar não funciona em tela de toque) */}
-        <div className="space-y-5 lg:hidden">
-          {COLUMNS.map((col) => {
-            const items = apps.filter((a) => a.status === col);
-            if (!items.length) return null;
-            return (
-              <section key={col}>
-                <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{STATUS_LABEL[col]} <Badge>{items.length}</Badge></h2>
-                <div className="space-y-2">
-                  {items.map((a) => (
-                    <button key={a.id} onClick={() => setOpen(a.id)} className="card flex w-full items-center gap-3 p-3 text-left text-sm active:bg-slate-50 dark:active:bg-slate-800">
-                      <div className="min-w-0 flex-1">
-                        <div className="font-medium">{a.job?.title}</div>
-                        <div className="text-xs text-slate-500">{a.job?.company || "Empresa não informada"}</div>
-                      </div>
-                      {a.score != null && <span className="text-xs font-semibold text-slate-500">{a.score}%</span>}
-                    </button>
-                  ))}
+          {/* Celular: lista por etapa (arrastar não funciona bem no toque) */}
+          <div className="space-y-6 lg:hidden">
+            {COLUMNS.map((col) => {
+              const items = apps.filter((a) => a.status === col);
+              if (!items.length) return null;
+              return (
+                <section key={col}>
+                  <h2 className="mb-2 flex items-center gap-2 text-xs font-medium text-ink-2">
+                    {STATUS_LABEL[col]} <span className="tabular-nums text-ink-3">{items.length}</span>
+                  </h2>
+                  <div className="space-y-2">{items.map((a) => <AppRow key={a.id} a={a} onOpen={() => setOpen(a.id)} />)}</div>
+                </section>
+              );
+            })}
+          </div>
+
+          <div className="-mx-4 hidden gap-3 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-10 lg:flex lg:px-10">
+            {COLUMNS.map((col) => {
+              const items = apps.filter((a) => a.status === col);
+              return (
+                <div key={col}
+                  className={clsx("flex w-[248px] shrink-0 flex-col rounded-lg border p-1.5 transition-colors duration-100", over === col ? "border-line-strong bg-hover" : "border-transparent bg-subtle")}
+                  onDragOver={(e) => { e.preventDefault(); setOver(col); }}
+                  onDragLeave={() => setOver((o) => (o === col ? null : o))}
+                  onDrop={() => dragging && move(dragging, col)}>
+                  <div className="flex h-8 items-center justify-between px-1.5 text-xs font-medium text-ink-2">
+                    {STATUS_LABEL[col]} <span className="tabular-nums text-ink-3">{items.length}</span>
+                  </div>
+                  <div className="min-h-[72px] space-y-1.5">
+                    {items.map((a) => <AppRow key={a.id} a={a} draggable onDragStart={() => setDragging(a)} onOpen={() => setOpen(a.id)} />)}
+                  </div>
                 </div>
-              </section>
-            );
-          })}
-        </div>
-        <div className="hidden gap-4 overflow-x-auto pb-4 lg:flex">
-          {COLUMNS.map((col) => {
-            const items = apps.filter((a) => a.status === col);
-            return (
-              <div key={col} className="w-64 shrink-0 rounded-xl bg-slate-100/70 p-2 dark:bg-slate-900/60"
-                onDragOver={(e) => e.preventDefault()} onDrop={() => dragging && move(dragging, col)}>
-                <div className="mb-2 flex items-center justify-between px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  {STATUS_LABEL[col]} <Badge>{items.length}</Badge>
-                </div>
-                <div className="min-h-[60px] space-y-2">
-                  {items.map((a) => (
-                    <button key={a.id} draggable onDragStart={() => setDragging(a)} onClick={() => setOpen(a.id)}
-                      className="card w-full p-3 text-left text-sm hover:border-brand-300">
-                      <div className="font-medium">{a.job?.title}</div>
-                      <div className="text-xs text-slate-500">{a.job?.company || "Empresa não informada"}</div>
-                      <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-                        {a.score != null && <span>{a.score}%</span>}
-                        <span>{a.applied_at ? `aplicado ${fmtDate(a.applied_at)}` : `atualizado ${fmtDate(a.updated_at)}`}</span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
         </>
       )}
-      {open && <Drawer id={open} onClose={() => setOpen(null)} onChange={load} />}
+      {open && <Drawer id={open} onClose={close} onChange={load} />}
     </>
   );
 }

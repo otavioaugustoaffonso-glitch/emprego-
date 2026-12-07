@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, CheckCheck, Save } from "lucide-react";
+import { CheckCheck, Save } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/app-shell";
@@ -49,19 +49,19 @@ export default function NotificationsPage() {
       <PageHeader title="Notificações" subtitle="Alertas de novas vagas no sistema, por e-mail e Telegram — sem repetir a mesma vaga."
         actions={<button className="btn-secondary" onClick={() => post("/notifications/read-all").then(load)}><CheckCheck className="h-4 w-4" /> Marcar todas como lidas</button>} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-3 lg:col-span-2">
+        <div className="panel divide-y divide-line self-start lg:col-span-2">
           {data.items.length === 0 ? <Empty title="Nenhuma notificação ainda" /> : data.items.map((n) => (
-            <div key={n.id} className={`card flex gap-3 p-4 ${n.read ? "opacity-70" : ""}`}>
-              <BellRing className={`mt-0.5 h-4 w-4 shrink-0 ${n.read ? "text-slate-400" : "text-brand-600"}`} />
+            <div key={n.id} className={`flex gap-3 px-4 py-3.5 transition-colors hover:bg-subtle ${n.read ? "text-ink-2" : ""}`}>
+              <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${n.read ? "bg-transparent" : "bg-accent"}`} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  {n.job_id ? <Link href={`/vagas/${n.job_id}`} className="font-medium hover:text-brand-600" onClick={() => post(`/notifications/${n.id}/read`)}>{n.title}</Link> : <span className="font-medium">{n.title}</span>}
+                  {n.job_id ? <Link href={`/vagas/${n.job_id}`} className="font-medium hover:underline" onClick={() => post(`/notifications/${n.id}/read`)}>{n.title}</Link> : <span className="font-medium">{n.title}</span>}
                   {!n.read && <Badge tone="brand">nova</Badge>}
                   {n.kind === "reminder" && <Badge tone="amber">lembrete</Badge>}
                   {n.kind === "weekly_report" && <Badge tone="blue">relatório</Badge>}
                 </div>
-                <p className="mt-1 whitespace-pre-line break-words text-sm text-slate-500">{n.body}</p>
-                <p className="mt-1 text-xs text-slate-400">{fmtDate(n.created_at, true)}</p>
+                <p className="mt-1 whitespace-pre-line break-words text-13 text-ink-3">{n.body}</p>
+                <p className="mt-1 text-xs text-ink-3">{fmtDate(n.created_at, true)}</p>
               </div>
             </div>
           ))}
@@ -98,7 +98,7 @@ export default function NotificationsPage() {
             </div>
           </Card>
           <Card title="Entregas por e-mail/Telegram">
-            {data.delivery_log.length === 0 ? <p className="text-sm text-slate-500">Nenhum envio ainda.</p> : (
+            {data.delivery_log.length === 0 ? <p className="text-13 text-ink-3">Nenhum envio ainda.</p> : (
               <ul className="space-y-2 text-xs">
                 {data.delivery_log.map((l) => (
                   <li key={l.id}>

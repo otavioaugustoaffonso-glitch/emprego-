@@ -1,22 +1,22 @@
 "use client";
 
-import { AlertTriangle, ArrowLeft, Bot, CheckCircle2, CircleDashed, CircleMinus, ExternalLink, FileSearch, Link2, ThumbsUp, XCircle } from "lucide-react";
+import clsx from "clsx";
+import { ArrowUpRight, Check, ChevronRight, CircleDashed, FileSearch, Link2, Minus, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/app-shell";
-import { Alert, Badge, Card, Empty, Loading, ScoreBar, ScoreRing, Spinner } from "@/components/ui";
+import { Alert, Badge, Empty, Loading, Meta, ScoreBar, ScoreRing, Section, Spinner } from "@/components/ui";
 import { get, post, put } from "@/lib/api";
 import { CONTRACT_LABEL, fmtDate, MODE_LABEL, salaryLabel, SENIORITY_LABEL, STATUS_LABEL } from "@/lib/format";
 import type { JobDetail, Requirement } from "@/lib/types";
 
-const REQ_ICON = {
-  met: <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />,
-  partial: <CircleMinus className="h-4 w-4 shrink-0 text-amber-500" />,
-  unmet: <XCircle className="h-4 w-4 shrink-0 text-rose-500" />,
-  unknown: <CircleDashed className="h-4 w-4 shrink-0 text-slate-400" />,
+const REQ = {
+  met: { icon: Check, cls: "text-accent", label: "Atendido" },
+  partial: { icon: Minus, cls: "text-warn", label: "Parcialmente atendido" },
+  unmet: { icon: X, cls: "text-danger", label: "Não atendido" },
+  unknown: { icon: CircleDashed, cls: "text-ink-3", label: "Não avaliado" },
 };
-const REQ_LABEL = { met: "Atendido", partial: "Parcialmente atendido", unmet: "Não atendido", unknown: "Não avaliado" };
 
 interface ResumeAnalysis {
   job_keywords: string[];
@@ -29,30 +29,55 @@ interface ResumeAnalysis {
 }
 
 function RequirementList({ items }: { items: Requirement[] }) {
-  const groups = ["obrigatório", "desejável", "não classificado"];
+  const groups = [
+    { key: "obrig", title: "Obrigatórios" },
+    { key: "desej", title: "Desejáveis" },
+    { key: "não c", title: "Não classificados" },
+  ];
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {groups.map((g) => {
-        const list = items.filter((i) => (i.type || "").startsWith(g.slice(0, 5)));
+        const list = items.filter((i) => (i.type || "").startsWith(g.key));
         if (!list.length) return null;
+        const met = list.filter((r) => r.status === "met").length;
         return (
-          <div key={g}>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Requisitos {g === "não classificado" ? "não classificados" : g + "s"}</h3>
-            <ul className="space-y-1.5">
-              {list.map((r, i) => (
-                <li key={i} className="flex gap-2 text-sm" title={REQ_LABEL[r.status]}>
-                  {REQ_ICON[r.status] || REQ_ICON.unknown}
-                  <span>
-                    {r.text}
-                    {r.evidence && <span className="block text-xs text-slate-500">{r.evidence}</span>}
-                  </span>
-                </li>
-              ))}
+          <div key={g.key}>
+            <h3 className="mb-2 flex items-baseline justify-between text-xs font-medium text-ink-3">
+              {g.title}
+              <span className="tabular-nums">{met} de {list.length} atendidos</span>
+            </h3>
+            <ul className="divide-y divide-line rounded-md border border-line">
+              {list.map((r, i) => {
+                const s = REQ[r.status] || REQ.unknown;
+                return (
+                  <li key={i} className="flex gap-2.5 px-3 py-2 text-13" title={s.label}>
+                    <s.icon className={clsx("mt-0.5 h-4 w-4", s.cls)} aria-label={s.label} />
+                    <span className="min-w-0">
+                      {r.text}
+                      {r.evidence && <span className="mt-0.5 block text-xs text-ink-3">{r.evidence}</span>}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         );
       })}
     </div>
+  );
+}
+
+function Bullets({ items, empty }: { items: string[]; empty: string }) {
+  if (!items.length) return <p className="text-13 text-ink-3">{empty}</p>;
+  return (
+    <ul className="space-y-1.5 text-13">
+      {items.map((p, i) => (
+        <li key={i} className="flex gap-2">
+          <span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-ink-3" />
+          {p}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -85,168 +110,212 @@ export default function JobDetailPage() {
   if (!job) return <Loading />;
   const a = job.analysis || ({} as JobDetail["analysis"]);
   const dims = Object.entries(job.breakdown || {}).sort((x, y) => y[1].weight - x[1].weight);
+  const salary = salaryLabel(job);
+  const positives = [...(a.positives || []), ...(a.ai?.positives || [])];
+  const difficulties = [...(a.difficulties || []), ...(a.ai?.difficulties || [])];
 
   return (
     <>
-      <Link href="/vagas" className="mb-4 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-600">
-        <ArrowLeft className="h-4 w-4" /> Voltar para vagas
-      </Link>
-      <div className="card mb-6 flex flex-wrap items-start gap-5 p-6">
-        <ScoreRing score={job.score} size={84} />
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-semibold">{job.title}</h1>
-          <p className="mt-1 text-slate-600 dark:text-slate-300">
+      <nav className="mb-4 flex items-center gap-1 text-xs text-ink-3" aria-label="Navegação">
+        <Link href="/vagas" className="hover:text-ink">Vagas</Link>
+        <ChevronRight className="h-3 w-3" />
+        <span className="truncate">{job.company || "Empresa não informada"}</span>
+      </nav>
+
+      <header className="mb-6 flex flex-col gap-4 border-b border-line pb-6 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0">
+          <h1 className={clsx("text-[22px] font-semibold leading-8 tracking-[-0.015em]", job.status === "expired" && "text-ink-2")}>{job.title}</h1>
+          <p className="mt-1 text-13 text-ink-2">
             {job.company || "Empresa não informada"} · {job.location || "Local não informado"}
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {job.work_mode && <Badge tone="brand">{MODE_LABEL[job.work_mode]}</Badge>}
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {job.work_mode && <Badge>{MODE_LABEL[job.work_mode]}</Badge>}
             {job.contract_type && <Badge>{CONTRACT_LABEL[job.contract_type] || job.contract_type}</Badge>}
             {job.seniority && <Badge>{SENIORITY_LABEL[job.seniority] || job.seniority}</Badge>}
-            <Badge tone={salaryLabel(job) ? "green" : "gray"}>{salaryLabel(job) || "Salário não informado"}</Badge>
             {job.status === "expired" && <Badge tone="red">Vaga encerrada</Badge>}
+            {job.status === "unknown" && <Badge tone="amber">Talvez expirada</Badge>}
             {job.is_republished && <Badge tone="amber">Republicada</Badge>}
-            {a.confidence && <Badge tone={a.confidence === "alta" ? "green" : a.confidence === "média" ? "amber" : "gray"}>Confiança da análise: {a.confidence}</Badge>}
-          </div>
-          <div className="mt-3 grid gap-x-6 gap-y-1 text-xs text-slate-500 sm:grid-cols-2">
-            <span>Publicada em: {fmtDate(job.posted_at)}{job.posted_at_precision === "aproximada" ? " (aproximada, informada como relativa pela fonte)" : ""}</span>
-            <span>Descoberta em: {fmtDate(job.discovered_at, true)}</span>
-            <span>Fonte: {job.source}{job.via && job.via !== job.source ? ` (plataforma: ${job.via})` : ""}</span>
-            <span>Link verificado: {job.last_checked_at ? fmtDate(job.last_checked_at, true) : "ainda não"}</span>
-            {job.also_found_in?.length > 0 && <span className="sm:col-span-2">Também encontrada em: {job.also_found_in.map((f) => f.source).join(", ")}</span>}
-            {job.previous_posting && <span className="sm:col-span-2">Publicação anterior descoberta em {fmtDate(job.previous_posting.discovered_at)} (situação: {job.previous_posting.status}).</span>}
           </div>
         </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto">
-          <a href={job.url} target="_blank" rel="noopener noreferrer" className="btn-primary">
-            Abrir vaga original <ExternalLink className="h-4 w-4" />
-          </a>
-          <select
-            className="input"
-            value={job.match_status}
-            aria-label="Etapa da candidatura"
-            onChange={(e) => run("status", async () => { await put(`/applications/by-job/${job.id}`, { status: e.target.value }); await load(); }, "Etapa atualizada")}
-          >
-            {Object.entries(STATUS_LABEL).map(([k, v]) => (
-              <option key={k} value={k}>{v}</option>
-            ))}
-          </select>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <button className="btn-secondary" disabled={!!busy} onClick={() => run("link", async () => { const r = await post<{ status: string }>(`/jobs/${job.id}/check-link`); await load(); toast(`Situação da vaga: ${r.status === "expired" ? "encerrada" : "ativa"}`, "info"); })}>
             {busy === "link" ? <Spinner /> : <Link2 className="h-4 w-4" />} Verificar link
           </button>
-          <p className="max-w-[220px] text-[11px] text-slate-400">A candidatura é sempre feita por você no site original. O JobFinder nunca se candidata automaticamente.</p>
+          <a href={job.url} target="_blank" rel="noopener noreferrer" className="btn-primary">
+            Abrir vaga original <ArrowUpRight className="h-4 w-4" />
+          </a>
         </div>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card title="Por que esta vaga combina com você">
-            <p className="text-sm leading-relaxed">{job.explanation}</p>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-8 lg:order-1">
+          <section>
+            <h2 className="mb-2 text-13 font-semibold">Por que combina com você</h2>
+            {job.excluded && <div className="mb-3"><Alert tone="warn">{job.excluded_reason}</Alert></div>}
+            <p className="text-sm leading-6 text-ink">{job.explanation}</p>
             {job.ai_score != null && (
-              <p className="mt-2 text-xs text-slate-500">Nota final = 60% regras ({job.rule_score}%) + 40% IA ({job.ai_score}%).</p>
+              <p className="mt-2 text-xs text-ink-3">Nota final = 60% regras ({job.rule_score}) + 40% IA ({job.ai_score}).</p>
             )}
-            {job.excluded && <Alert tone="warn">{job.excluded_reason}</Alert>}
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
-                <h3 className="mb-2 flex items-center gap-1 text-sm font-semibold"><ThumbsUp className="h-4 w-4 text-emerald-500" /> Pontos positivos</h3>
-                <ul className="list-disc space-y-1 pl-5 text-sm">{[...(a.positives || []), ...(a.ai?.positives || [])].map((p, i) => <li key={i}>{p}</li>)}</ul>
-                {!(a.positives?.length || a.ai?.positives?.length) && <p className="text-sm text-slate-500">Nenhum identificado com os dados disponíveis.</p>}
+                <h3 className="mb-2 text-xs font-medium text-ink-3">Pontos a favor</h3>
+                <Bullets items={positives} empty="Nenhum identificado com os dados disponíveis." />
               </div>
               <div>
-                <h3 className="mb-2 flex items-center gap-1 text-sm font-semibold"><AlertTriangle className="h-4 w-4 text-amber-500" /> Possíveis dificuldades</h3>
-                <ul className="list-disc space-y-1 pl-5 text-sm">{[...(a.difficulties || []), ...(a.ai?.difficulties || [])].map((p, i) => <li key={i}>{p}</li>)}</ul>
-                {!(a.difficulties?.length || a.ai?.difficulties?.length) && <p className="text-sm text-slate-500">Nenhuma identificada.</p>}
+                <h3 className="mb-2 text-xs font-medium text-ink-3">Possíveis dificuldades</h3>
+                <Bullets items={difficulties} empty="Nenhuma identificada." />
               </div>
             </div>
-          </Card>
+          </section>
 
-          <Card title="Requisitos da vaga × seu perfil">
-            {a.requirements?.length ? <RequirementList items={a.ai?.requirements?.length ? a.ai.requirements : a.requirements} /> : <Empty title="Requisitos não disponíveis">A fonte não forneceu a descrição completa. Abra a vaga original para ver os requisitos.</Empty>}
+          <section>
+            <h2 className="mb-3 text-13 font-semibold">Requisitos × seu perfil</h2>
+            {a.requirements?.length ? (
+              <RequirementList items={a.ai?.requirements?.length ? a.ai.requirements : a.requirements} />
+            ) : (
+              <p className="text-13 text-ink-3">A fonte não forneceu a descrição completa. Consulte os requisitos na vaga original.</p>
+            )}
             {a.missing_skills?.length > 0 && (
               <div className="mt-5">
-                <h3 className="mb-2 text-sm font-semibold">Competências que faltam</h3>
+                <h3 className="mb-2 text-xs font-medium text-ink-3">Competências que faltam</h3>
                 <div className="flex flex-wrap gap-1.5">
                   {a.missing_skills.map((m) => (
-                    <Badge key={m.skill} tone={m.type === "obrigatória" ? "red" : "amber"}>{m.skill} · {m.type}</Badge>
+                    <Badge key={m.skill} tone={m.type === "obrigatória" ? "red" : "gray"}>{m.skill} · {m.type}</Badge>
                   ))}
                 </div>
               </div>
             )}
-          </Card>
+          </section>
 
-          <Card
-            title="Análise do currículo × vaga"
+          <Section
+            title="Currículo × vaga"
+            description="Compara o texto do currículo importado com o que a vaga pede"
             actions={
-              <button className="btn-secondary" disabled={!!busy} onClick={() => run("resume", async () => setResume(await post<ResumeAnalysis>(`/jobs/${job.id}/resume-analysis`)))}>
-                {busy === "resume" ? <Spinner /> : <FileSearch className="h-4 w-4" />} Analisar meu currículo
+              <button className="btn-secondary btn-sm" disabled={!!busy} onClick={() => run("resume", async () => setResume(await post<ResumeAnalysis>(`/jobs/${job.id}/resume-analysis`)))}>
+                {busy === "resume" ? <Spinner /> : <FileSearch className="h-3.5 w-3.5" />} Analisar
               </button>
             }
           >
             {!resume ? (
-              <p className="text-sm text-slate-500">Compare o texto do seu currículo importado com esta vaga e receba sugestões de palavras-chave.</p>
+              <p className="text-13 text-ink-3">Gera sugestões de palavras-chave para ajustar o currículo a esta vaga. Nada é alterado automaticamente.</p>
             ) : (
-              <div className="space-y-3 text-sm">
-                {resume.keyword_coverage != null && <p>Seu currículo cita <b>{resume.keyword_coverage}%</b> das competências pedidas.</p>}
+              <div className="animate-fade-in space-y-4 text-13">
+                {resume.keyword_coverage != null && (
+                  <p>
+                    O currículo cita <span className="font-semibold tabular-nums">{resume.keyword_coverage}%</span> das competências pedidas.
+                  </p>
+                )}
                 {resume.missing_in_resume.length > 0 && (
                   <div>
-                    <span className="font-medium">Ausentes no currículo: </span>
-                    {resume.missing_in_resume.map((k) => <Badge key={k} tone="amber" className="mr-1">{k}</Badge>)}
+                    <h3 className="mb-1.5 text-xs font-medium text-ink-3">Ausentes no currículo</h3>
+                    <div className="flex flex-wrap gap-1">{resume.missing_in_resume.map((k) => <Badge key={k}>{k}</Badge>)}</div>
                   </div>
                 )}
-                <ul className="list-disc space-y-1 pl-5">
-                  {resume.suggestions.map((s) => <li key={s.keyword}><b>{s.keyword}</b>: {s.action}</li>)}
-                </ul>
+                {resume.suggestions.length > 0 && (
+                  <ul className="divide-y divide-line rounded-md border border-line">
+                    {resume.suggestions.map((s) => (
+                      <li key={s.keyword} className="px-3 py-2"><span className="font-medium">{s.keyword}</span><span className="block text-xs text-ink-2">{s.action}</span></li>
+                    ))}
+                  </ul>
+                )}
                 {resume.ai && (
-                  <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
-                    <p className="mb-1 flex items-center gap-1 font-medium"><Bot className="h-4 w-4" /> Análise da IA {resume.ai.aderencia != null && `(aderência ${resume.ai.aderencia}%)`}</p>
-                    {resume.ai.ajustes_recomendados?.length ? <ul className="list-disc pl-5">{resume.ai.ajustes_recomendados.map((x, i) => <li key={i}>{x}</li>)}</ul> : null}
-                    {resume.ai.palavras_chave_sugeridas?.length ? <p className="mt-2">Palavras-chave: {resume.ai.palavras_chave_sugeridas.join(", ")}</p> : null}
+                  <div className="rounded-md bg-subtle p-3">
+                    <p className="mb-1.5 flex items-center gap-1.5 font-medium"><Sparkles className="h-3.5 w-3.5 text-ink-3" /> Análise da IA {resume.ai.aderencia != null && <span className="font-normal text-ink-3">· aderência {resume.ai.aderencia}%</span>}</p>
+                    {resume.ai.ajustes_recomendados?.length ? <Bullets items={resume.ai.ajustes_recomendados} empty="" /> : null}
+                    {resume.ai.palavras_chave_sugeridas?.length ? <p className="mt-2 text-ink-2">Palavras-chave: {resume.ai.palavras_chave_sugeridas.join(", ")}</p> : null}
                   </div>
                 )}
                 {resume.ai_error && <Alert tone="warn">IA indisponível: {resume.ai_error}</Alert>}
               </div>
             )}
-          </Card>
+          </Section>
 
-          <Card title="Descrição completa">
+          <section>
+            <h2 className="mb-3 text-13 font-semibold">Descrição</h2>
             {job.description ? (
-              <div className="max-h-[600px] overflow-y-auto whitespace-pre-line text-sm leading-relaxed text-slate-700 dark:text-slate-300">{job.description}</div>
+              <div className="max-h-[560px] max-w-[72ch] overflow-y-auto whitespace-pre-line pr-2 text-sm leading-6 text-ink-2">{job.description}</div>
             ) : (
-              <Empty title="Descrição não disponível">Esta vaga foi descoberta por um buscador e a fonte não disponibiliza a descrição. Consulte o link original.</Empty>
+              <Empty className="rounded-lg border border-dashed border-line py-8" title="Descrição não disponível">
+                Vaga descoberta por buscador; a fonte não disponibiliza o texto. Consulte o link original.
+              </Empty>
             )}
-          </Card>
+          </section>
         </div>
 
-        <div className="space-y-6">
-          <Card
-            title="Compatibilidade por critério"
-            actions={
-              <button className="btn-ghost text-xs" disabled={!!busy} onClick={() => run("ai", async () => { setJob(await post<JobDetail>(`/jobs/${job.id}/ai-analyze`)); }, "Análise de IA concluída")}>
-                {busy === "ai" ? <Spinner /> : <Bot className="h-4 w-4" />} Analisar com IA
-              </button>
-            }
-          >
-            <div className="space-y-4">
+        {/* Coluna lateral */}
+        <aside className="space-y-6 lg:sticky lg:top-6 lg:order-2 lg:self-start">
+          <div className="panel">
+            <div className="flex items-end justify-between gap-4 border-b border-line p-4">
+              <div>
+                <div className="mb-2 text-xs text-ink-3">Compatibilidade</div>
+                <ScoreRing score={job.score} />
+              </div>
+              {a.confidence && <span className="text-right text-xs text-ink-3">Confiança<br /><span className="font-medium text-ink-2">{a.confidence}</span></span>}
+            </div>
+            <div className="divide-y divide-line px-4">
               {dims.map(([k, d]) => <ScoreBar key={k} label={d.label} score={d.score} detail={d.detail} weight={d.weight} />)}
             </div>
-            <p className="mt-4 text-xs text-slate-500">Critérios “não avaliados” não entram na média. Ajuste os pesos em Configurações.</p>
-          </Card>
+            <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2.5">
+              <span className="text-xs text-ink-3">Pesos em <Link href="/configuracoes" className="link">Configurações</Link></span>
+              <button className="btn-ghost btn-sm" disabled={!!busy} onClick={() => run("ai", async () => { setJob(await post<JobDetail>(`/jobs/${job.id}/ai-analyze`)); }, "Análise de IA concluída")}>
+                {busy === "ai" ? <Spinner /> : <Sparkles className="h-3.5 w-3.5" />} Analisar com IA
+              </button>
+            </div>
+          </div>
+
+          <div className="panel p-4">
+            <label className="label" htmlFor="stage">Etapa</label>
+            <select
+              id="stage"
+              className="input"
+              value={job.match_status}
+              onChange={(e) => run("status", async () => { await put(`/applications/by-job/${job.id}`, { status: e.target.value }); await load(); }, "Etapa atualizada")}
+            >
+              {Object.entries(STATUS_LABEL).map(([k, v]) => (
+                <option key={k} value={k}>{v}</option>
+              ))}
+            </select>
+            <p className="mt-2 text-xs leading-5 text-ink-3">A candidatura é feita por você no site original. O JobFinder nunca se candidata sozinho.</p>
+          </div>
+
+          <div className="panel p-4">
+            <Meta
+              className="text-xs"
+              items={[
+                ["Salário", salary || <span className="text-ink-3">Não informado</span>],
+                ["Publicada", <>{fmtDate(job.posted_at)}{job.posted_at_precision === "aproximada" && <span className="text-ink-3"> (aprox.)</span>}</>],
+                ["Descoberta", fmtDate(job.discovered_at, true)],
+                ["Fonte", <>{job.source}{job.via && job.via !== job.source && <span className="text-ink-3"> via {job.via}</span>}</>],
+                ["Link verificado", job.last_checked_at ? fmtDate(job.last_checked_at, true) : <span className="text-ink-3">ainda não</span>],
+                ...(job.also_found_in?.length ? [["Também em", job.also_found_in.map((f) => f.source).join(", ")] as [string, string]] : []),
+                ...(job.previous_posting ? [["Publicação anterior", `${fmtDate(job.previous_posting.discovered_at)} (${job.previous_posting.status})`] as [string, string]] : []),
+              ]}
+            />
+          </div>
+
           {a.resume_keywords?.length > 0 && (
-            <Card title="Sugestões de palavras-chave para o currículo">
-              <ul className="space-y-2 text-sm">
-                {a.resume_keywords.map((r) => <li key={r.keyword}><b>{r.keyword}</b><span className="block text-xs text-slate-500">{r.action}</span></li>)}
-              </ul>
-            </Card>
-          )}
-          {job.score_history?.length > 0 && (
-            <Card title="Histórico de compatibilidade">
-              <ul className="space-y-1 text-sm">
-                {job.score_history.slice().reverse().map((h, i) => (
-                  <li key={i} className="flex justify-between gap-2"><span className="text-slate-500">{fmtDate(h.at, true)} · {h.reason}</span><b>{h.score}%</b></li>
+            <Section title="Palavras-chave para o currículo" flush>
+              <ul className="divide-y divide-line">
+                {a.resume_keywords.map((r) => (
+                  <li key={r.keyword} className="px-4 py-2 text-13"><span className="font-medium">{r.keyword}</span><span className="block text-xs text-ink-3">{r.action}</span></li>
                 ))}
               </ul>
-            </Card>
+            </Section>
           )}
-        </div>
+
+          {job.score_history?.length > 0 && (
+            <Section title="Histórico da nota" flush>
+              <ul className="divide-y divide-line">
+                {job.score_history.slice().reverse().map((h, i) => (
+                  <li key={i} className="flex justify-between gap-3 px-4 py-2 text-xs">
+                    <span className="text-ink-3">{fmtDate(h.at, true)} · {h.reason}</span>
+                    <span className="font-medium tabular-nums">{h.score}</span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+        </aside>
       </div>
     </>
   );

@@ -68,16 +68,16 @@ function IntegrationCard({ it, onChange }: { it: Integration; onChange: () => vo
     setValues(Object.fromEntries(it.fields.map((f) => [f, ""])));
   };
   return (
-    <div className="card p-4">
+    <div className="card min-w-0 p-4">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <KeyRound className="h-4 w-4 text-slate-400" />
+        <KeyRound className="h-4 w-4 text-ink-3" />
         <span className="font-semibold">{it.label}</span>
         {it.configured ? <Badge tone="green">{it.from_env ? "configurada no servidor (.env)" : "configurada"}</Badge> : <Badge>não configurada</Badge>}
         {it.status === "error" && <Badge tone="red">último teste falhou</Badge>}
-        <Badge tone="amber">{it.paid}</Badge>
-        {it.url && <a href={it.url} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex items-center gap-1 text-xs text-brand-600">Obter credencial <ExternalLink className="h-3 w-3" /></a>}
+        <span className="w-full text-xs text-warn">{it.paid}</span>
+        {it.url && <a href={it.url} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex items-center gap-1 text-xs text-accent-ink">Obter credencial <ExternalLink className="h-3 w-3" /></a>}
       </div>
-      <p className="mb-3 text-xs text-slate-500">{USED_FOR[it.provider]}</p>
+      <p className="mb-3 text-xs text-ink-3">{USED_FOR[it.provider]}</p>
       <div className="grid gap-3 md:grid-cols-2">
         {it.fields.map((f) => (
           <Field key={f} label={FIELD_LABEL[f] || f}>
@@ -94,13 +94,13 @@ function IntegrationCard({ it, onChange }: { it: Integration; onChange: () => vo
           </Field>
         ))}
       </div>
-      {it.provider === "telegram" && <p className="mt-2 text-xs text-slate-500">Informe também o Chat ID em Notificações.</p>}
+      {it.provider === "telegram" && <p className="mt-2 text-xs text-ink-3">Informe também o Chat ID em Notificações.</p>}
       {result && <div className="mt-3"><Alert tone={result.ok ? "success" : "error"}>{result.message}</Alert></div>}
-      {!result && it.last_error && <p className="mt-2 break-words text-xs text-rose-600">Último erro ({fmtDate(it.last_checked_at, true)}): {it.last_error}</p>}
+      {!result && it.last_error && <p className="mt-2 break-words text-xs text-danger">Último erro ({fmtDate(it.last_checked_at, true)}): {it.last_error}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         <button className="btn-primary" onClick={save} disabled={!!busy}>{busy === "save" ? <Spinner /> : <Save className="h-4 w-4" />} Salvar</button>
         <button className="btn-secondary" onClick={test} disabled={!!busy || !it.configured}>{busy === "test" ? <Spinner /> : <FlaskConical className="h-4 w-4" />} Testar conexão</button>
-        {it.configured && !it.from_env && <button className="btn-ghost text-rose-600" onClick={remove}><Trash2 className="h-4 w-4" /> Remover</button>}
+        {it.configured && !it.from_env && <button className="btn-ghost text-danger" onClick={remove}><Trash2 className="h-4 w-4" /> Remover</button>}
       </div>
     </div>
   );
@@ -159,20 +159,20 @@ export default function SettingsPage() {
       <PageHeader title="Configurações" subtitle="Credenciais das integrações, pesos da compatibilidade, empresas e privacidade." />
       <div className="space-y-8">
         <section>
-          <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-slate-500">Integrações e chaves de API</h2>
-          <p className="mb-3 text-sm text-slate-500">As chaves ficam criptografadas no banco de dados e nunca são exibidas por completo. Chaves definidas no arquivo <code>.env</code> do servidor aparecem como “configurada no servidor”.</p>
-          <div className="grid gap-4 xl:grid-cols-2">{integrations.map((it) => <IntegrationCard key={it.provider} it={it} onChange={loadIntegrations} />)}</div>
+          <h2 className="mb-1 text-xs font-medium text-ink-3">Integrações e chaves de API</h2>
+          <p className="mb-3 text-13 text-ink-3">As chaves ficam criptografadas no banco de dados e nunca são exibidas por completo. Chaves definidas no arquivo <code>.env</code> do servidor aparecem como “configurada no servidor”.</p>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">{integrations.map((it) => <IntegrationCard key={it.provider} it={it} onChange={loadIntegrations} />)}</div>
         </section>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card title="Pesos da compatibilidade" actions={<button className="btn-ghost text-xs" onClick={() => setPrefs({ ...prefs, match_weights: { ...prefs.default_weights } })}><RotateCcw className="h-3.5 w-3.5" /> Padrão</button>}>
-            <p className="mb-3 text-xs text-slate-500">Quanto cada critério pesa na nota final. Critérios sem informação na vaga são ignorados (não contam como zero).</p>
+            <p className="mb-3 text-xs text-ink-3">Quanto cada critério pesa na nota final. Critérios sem informação na vaga são ignorados (não contam como zero).</p>
             <div className="space-y-2.5">
               {Object.entries(prefs.match_weights).map(([k, v]) => (
-                <div key={k} className="grid grid-cols-[1fr_120px_44px] items-center gap-3 text-sm">
+                <div key={k} className="grid grid-cols-[1fr_120px_44px] items-center gap-3 text-13">
                   <label htmlFor={`w-${k}`}>{prefs.weight_labels[k] || k}</label>
-                  <input id={`w-${k}`} type="range" min={0} max={40} value={v} onChange={(e) => setPrefs({ ...prefs, match_weights: { ...prefs.match_weights, [k]: Number(e.target.value) } })} className="accent-brand-600" />
-                  <span className="text-right tabular-nums text-slate-500">{Math.round((v / total) * 100)}%</span>
+                  <input id={`w-${k}`} type="range" min={0} max={40} value={v} onChange={(e) => setPrefs({ ...prefs, match_weights: { ...prefs.match_weights, [k]: Number(e.target.value) } })} className="accent-[var(--accent)]" />
+                  <span className="text-right tabular-nums text-ink-3">{Math.round((v / total) * 100)}%</span>
                 </div>
               ))}
             </div>
@@ -195,11 +195,11 @@ export default function SettingsPage() {
             </div>
           </Card>
           <Card title={<span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Privacidade (LGPD)</span>}>
-            <div className="space-y-4 text-sm">
-              <p className="text-slate-500">Seus dados são usados apenas para buscar e avaliar vagas para você. Nenhuma candidatura é enviada sem sua ação.</p>
+            <div className="space-y-4 text-13">
+              <p className="text-ink-3">Seus dados são usados apenas para buscar e avaliar vagas para você. Nenhuma candidatura é enviada sem sua ação.</p>
               <a className="btn-secondary" href="/api/privacy/export"><Download className="h-4 w-4" /> Baixar todos os meus dados (JSON)</a>
-              <div className="rounded-lg border border-rose-200 p-3 dark:border-rose-900/60">
-                <p className="mb-2 font-medium text-rose-700 dark:text-rose-400">Excluir conta e todos os dados</p>
+              <div className="rounded-lg border border-danger/30 p-3">
+                <p className="mb-2 font-medium text-danger">Excluir conta e todos os dados</p>
                 <div className="flex flex-wrap gap-2">
                   <input className="input max-w-[220px]" type="password" placeholder="Confirme sua senha" value={delPw} onChange={(e) => setDelPw(e.target.value)} />
                   <button className="btn-danger" onClick={deleteAccount} disabled={!delPw}><Trash2 className="h-4 w-4" /> Excluir</button>

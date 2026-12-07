@@ -1,12 +1,12 @@
 "use client";
 
-import { Briefcase, Building2, Clock, Globe2, Home, Laptop, Play, Sparkles, Target, TrendingUp } from "lucide-react";
+import { ArrowRight, Play } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/app-shell";
-import { HorizontalBars, VerticalBars } from "@/components/charts";
-import { JobCard } from "@/components/job-card";
-import { Alert, Card, Empty, Loading, PageHeader, Spinner, Stat } from "@/components/ui";
+import { RankList, VerticalBars } from "@/components/charts";
+import { JobTable } from "@/components/job-card";
+import { Alert, Empty, Loading, Metric, MetricStrip, PageHeader, Section, Spinner, StatusDot } from "@/components/ui";
 import { get, post } from "@/lib/api";
 import { fmtDate, relative } from "@/lib/format";
 import type { JobItem, SearchProfile } from "@/lib/types";
@@ -28,10 +28,20 @@ interface Dashboard {
   by_source: { name: string; value: number }[];
   score_distribution: { range: string; value: number }[];
   per_day: { date: string; value: number }[];
+  applications?: Record<string, number>;
   top_matches: JobItem[];
   has_profile: boolean;
   unread_notifications: number;
 }
+
+const RUN_STATUS: Record<string, { label: string; tone: "ok" | "warn" | "error" | "idle" }> = {
+  success: { label: "Concluída", tone: "ok" },
+  partial: { label: "Concluída com avisos", tone: "warn" },
+  failed: { label: "Falhou", tone: "error" },
+  running: { label: "Em andamento", tone: "idle" },
+};
+
+const ACTIVE_STAGES = ["quero_candidatar", "candidatura_realizada", "entrevista"];
 
 export default function DashboardPage() {
   const [data, setData] = useState<Dashboard | null>(null);
@@ -48,7 +58,7 @@ export default function DashboardPage() {
     try {
       const profiles = await get<SearchProfile[]>("/search-profiles");
       const sp = profiles.find((p) => p.is_active) || profiles[0];
-      if (!sp) throw new Error("Crie um perfil de busca em Buscas automáticas.");
+      if (!sp) throw new Error("Crie um agendamento de busca antes de pesquisar.");
       await post(`/search-profiles/${sp.id}/run`);
       toast("Pesquisa iniciada. Os resultados aparecem em instantes.", "info");
       const started = Date.now();
@@ -74,18 +84,25 @@ export default function DashboardPage() {
 
   if (!data) return <Loading />;
 
+  const inProgress = ACTIVE_STAGES.reduce((n, k) => n + (data.applications?.[k] || 0), 0);
+  const modeTotal = data.remote + data.hybrid + data.onsite + data.mode_unknown;
+  const status = data.last_status ? RUN_STATUS[data.last_status] : null;
+
   return (
     <>
       <PageHeader
-        title="Painel de oportunidades"
-        subtitle={`Última atualização: ${data.last_update ? `${fmtDate(data.last_update, true)} (${relative(data.last_update)})` : "nenhuma pesquisa ainda"} · Próxima pesquisa automática: ${data.next_run ? `${fmtDate(data.next_run, true)} (${relative(data.next_run)})` : "não agendada"}`}
+        title="Visão geral"
+        subtitle={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {status ? <StatusDot tone={status.tone}>Última pesquisa {relative(data.last_update!)} · {status.label.toLowerCase()}</StatusDot> : <span>Nenhuma pesquisa realizada ainda</span>}
+            <span className="text-ink-3">Próxima: {data.next_run ? `${fmtDate(data.next_run, true)}` : "não agendada"}</span>
+          </span>
+        }
         actions={
           <>
-            <Link href="/vagas" className="btn-secondary">
-              Ver todas as vagas
-            </Link>
+            <Link href="/vagas" className="btn-secondary">Ver vagas</Link>
             <button className="btn-primary" onClick={runNow} disabled={running}>
-              {running ? <Spinner /> : <Play className="h-4 w-4" />} Pesquisar agora
+              {running ? <Spinner /> : <Play className="h-3.5 w-3.5" />} {running ? "Pesquisando…" : "Pesquisar agora"}
             </button>
           </>
         }
@@ -93,51 +110,68 @@ export default function DashboardPage() {
 
       {!data.has_profile && (
         <div className="mb-6">
-          <Alert tone="info">
-            Comece cadastrando seu <Link href="/perfil" className="font-semibold underline">perfil profissional</Link> (ou importe seu currículo). Depois configure
-            as <Link href="/fontes" className="font-semibold underline">fontes</Link> e rode a primeira pesquisa.
+          <Alert tone="info" title="Configure seu perfil para começar">
+            Cadastre seu <Link href="/perfil">perfil profissional</Link> ou importe o currículo. Depois revise as <Link href="/fontes">fontes</Link> e rode a primeira pesquisa.
           </Alert>
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-5">
-        <Stat label="Vagas encontradas" value={data.total_jobs} icon={<Briefcase className="h-4 w-4" />} hint={`${data.new_this_week} nos últimos 7 dias`} />
-        <Stat label="Vagas novas" value={data.new_jobs} icon={<Sparkles className="h-4 w-4" />} hint="ainda não visualizadas" />
-        <Stat label="Compatíveis (≥ 60%)" value={data.compatible_jobs} icon={<Target className="h-4 w-4" />} />
-        <Stat label="Acima de 80%" value={data.above_80} icon={<TrendingUp className="h-4 w-4" />} />
-        <Stat label="Empresas" value={data.companies} icon={<Building2 className="h-4 w-4" />} />
-        <Stat label="Remotas" value={data.remote} icon={<Globe2 className="h-4 w-4" />} />
-        <Stat label="Híbridas" value={data.hybrid} icon={<Laptop className="h-4 w-4" />} />
-        <Stat label="Presenciais" value={data.onsite} icon={<Home className="h-4 w-4" />} hint={data.mode_unknown ? `${data.mode_unknown} sem modalidade informada` : undefined} />
-        <Stat label="Última pesquisa" value={<span className="text-base">{data.last_update ? relative(data.last_update) : "—"}</span>} icon={<Clock className="h-4 w-4" />}
-          hint={data.last_status ? { success: "concluída", partial: "concluída com avisos", failed: "falhou", running: "em andamento" }[data.last_status] : undefined} />
-        <Stat label="Próxima automática" value={<span className="text-base">{data.next_run ? relative(data.next_run) : "—"}</span>} icon={<Clock className="h-4 w-4" />} />
-      </div>
+      <MetricStrip>
+        <Metric label="Novas nos últimos 7 dias" value={data.new_this_week} hint={`${data.new_jobs} ainda não vistas · ${data.total_jobs} no total`} />
+        <Metric label="Compatibilidade ≥ 80%" value={data.above_80} emphasis={data.above_80 > 0} hint={`${data.compatible_jobs} acima de 60%`} />
+        <Metric label="Candidaturas em andamento" value={inProgress} hint={<Link href="/candidaturas" className="hover:text-ink">Abrir quadro</Link>} />
+        <Metric label="Empresas" value={data.companies} hint={`${data.remote} vagas remotas`} />
+      </MetricStrip>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card title="Vagas descobertas por dia (14 dias)" className="lg:col-span-2">
-          {data.per_day.length ? <VerticalBars data={data.per_day.map((d) => ({ ...d, dia: d.date.slice(8, 10) + "/" + d.date.slice(5, 7) }))} x="dia" y="value" label="Vagas" /> : <Empty title="Sem dados ainda" />}
-        </Card>
-        <Card title="Distribuição de compatibilidade">
-          <VerticalBars data={data.score_distribution} x="range" y="value" label="Vagas" />
-        </Card>
-      </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card title="Melhores oportunidades" className="lg:col-span-2" actions={<Link href="/vagas" className="text-sm font-medium text-brand-600">Ver todas</Link>}>
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <Section
+          title="Maiores compatibilidades"
+          description="Vagas ativas ordenadas pela nota do seu perfil"
+          flush
+          actions={
+            <Link href="/vagas" className="btn-ghost btn-sm">
+              Todas <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          }
+        >
           {data.top_matches.length ? (
-            <div className="space-y-3">
-              {data.top_matches.map((j) => (
-                <JobCard key={j.id} job={j} />
-              ))}
-            </div>
+            <JobTable jobs={data.top_matches} compact />
           ) : (
-            <Empty title="Nenhuma vaga ainda">Rode uma pesquisa para começar a encontrar oportunidades.</Empty>
+            <Empty title="Nenhuma vaga encontrada ainda">Rode uma pesquisa para começar a receber vagas compatíveis.</Empty>
           )}
-        </Card>
-        <Card title="Vagas por fonte">
-          {data.by_source.length ? <HorizontalBars data={data.by_source} label="Vagas" /> : <Empty title="Sem dados ainda" />}
-        </Card>
+        </Section>
+
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-1 xl:content-start">
+          <Section title="Descobertas por dia" description="Últimos 14 dias">
+            {data.per_day.length ? (
+              <VerticalBars data={data.per_day.map((d) => ({ ...d, dia: d.date.slice(8, 10) + "/" + d.date.slice(5, 7) }))} x="dia" y="value" label="Vagas" height={150} />
+            ) : (
+              <p className="py-8 text-center text-13 text-ink-3">Sem dados ainda</p>
+            )}
+          </Section>
+
+          <Section title="Distribuição da compatibilidade">
+            <VerticalBars data={data.score_distribution} x="range" y="value" label="Vagas" height={130} />
+          </Section>
+
+          <Section title="Por fonte">
+            {data.by_source.length ? <RankList data={data.by_source.slice(0, 6)} total={data.total_jobs} /> : <p className="py-6 text-center text-13 text-ink-3">Sem dados ainda</p>}
+          </Section>
+
+          {modeTotal > 0 && (
+            <Section title="Modalidade">
+              <RankList
+                total={modeTotal}
+                data={[
+                  { name: "Remoto", value: data.remote },
+                  { name: "Híbrido", value: data.hybrid },
+                  { name: "Presencial", value: data.onsite },
+                  { name: "Não informado", value: data.mode_unknown },
+                ].filter((d) => d.value > 0)}
+              />
+            </Section>
+          )}
+        </div>
       </div>
     </>
   );

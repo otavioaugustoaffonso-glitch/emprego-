@@ -97,7 +97,7 @@ export default function ProfilePage() {
   return (
     <>
       <PageHeader
-        title="Meu perfil profissional"
+        title="Perfil profissional"
         subtitle="Estas informações geram as pesquisas e calculam a compatibilidade de cada vaga."
         actions={
           <>
@@ -113,9 +113,9 @@ export default function ProfilePage() {
       />
 
       {draft && (
-        <Card className="mb-6 border-brand-300 dark:border-brand-700" title={<span className="flex items-center gap-2"><Wand2 className="h-4 w-4 text-brand-600" /> Dados extraídos de “{draft.filename}” ({draft.parser === "ai" ? "IA" : "regras automáticas"}) — revise antes de aplicar</span>}>
+        <Card className="mb-6 border-line-strong" title={<span className="flex items-center gap-2"><Wand2 className="h-4 w-4 text-accent-ink" /> Dados extraídos de “{draft.filename}” ({draft.parser === "ai" ? "IA" : "regras automáticas"}) — revise antes de aplicar</span>}>
           {draft.ai_error && <div className="mb-3"><Alert tone="warn">IA indisponível ({draft.ai_error}); usada extração por regras.</Alert></div>}
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          <dl className="grid gap-3 text-13 sm:grid-cols-2">
             <div><dt className="label">Nome</dt><dd>{draft.parsed.full_name || "—"}</dd></div>
             <div><dt className="label">Cargo atual</dt><dd>{draft.parsed.current_title || "—"}</dd></div>
             <div><dt className="label">Experiência</dt><dd>{draft.parsed.years_experience != null ? `${draft.parsed.years_experience} anos` : "—"}</dd></div>
@@ -191,7 +191,7 @@ export default function ProfilePage() {
         <Card title="Experiências profissionais" className="lg:col-span-2">
           <div className="space-y-3">
             {p.experiences.map((x, i) => (
-              <div key={i} className="grid gap-2 rounded-lg border border-slate-200 p-3 dark:border-slate-800 sm:grid-cols-4">
+              <div key={i} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-4">
                 <input className="input" placeholder="Cargo" value={x.title || ""} onChange={(e) => set("experiences", p.experiences.map((y, j) => (j === i ? { ...y, title: e.target.value } : y)))} />
                 <input className="input" placeholder="Empresa" value={x.company || ""} onChange={(e) => set("experiences", p.experiences.map((y, j) => (j === i ? { ...y, company: e.target.value } : y)))} />
                 <input className="input" placeholder="Início (AAAA-MM)" value={x.start || ""} onChange={(e) => set("experiences", p.experiences.map((y, j) => (j === i ? { ...y, start: e.target.value } : y)))} />
@@ -224,17 +224,17 @@ export default function ProfilePage() {
             <Field label="País"><input className="input" value={p.country || ""} onChange={(e) => set("country", e.target.value)} /></Field>
             <div>
               <span className="label">Modalidade</span>
-              <div className="flex flex-wrap gap-3 pt-1 text-sm">
+              <div className="flex flex-wrap gap-3 pt-1 text-13">
                 {[["remote", "Remoto"], ["hybrid", "Híbrido"], ["onsite", "Presencial"]].map(([k, v]) => (
-                  <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={p.work_modes.includes(k)} onChange={() => toggleIn("work_modes", k)} /> {v}</label>
+                  <label key={k} className="flex items-center gap-1.5"><input type="checkbox" className="h-3.5 w-3.5 accent-[var(--accent)]" checked={p.work_modes.includes(k)} onChange={() => toggleIn("work_modes", k)} /> {v}</label>
                 ))}
               </div>
             </div>
             <div className="sm:col-span-2">
               <span className="label">Tipo de contrato</span>
-              <div className="flex flex-wrap gap-3 pt-1 text-sm">
+              <div className="flex flex-wrap gap-3 pt-1 text-13">
                 {[["clt", "CLT"], ["pj", "PJ"], ["temporario", "Temporário"], ["estagio", "Estágio"], ["freelancer", "Freelancer"]].map(([k, v]) => (
-                  <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={p.contract_types.includes(k)} onChange={() => toggleIn("contract_types", k)} /> {v}</label>
+                  <label key={k} className="flex items-center gap-1.5"><input type="checkbox" className="h-3.5 w-3.5 accent-[var(--accent)]" checked={p.contract_types.includes(k)} onChange={() => toggleIn("contract_types", k)} /> {v}</label>
                 ))}
               </div>
             </div>

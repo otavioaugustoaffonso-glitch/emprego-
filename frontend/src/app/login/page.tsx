@@ -1,6 +1,5 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Alert, Spinner } from "@/components/ui";
@@ -29,70 +28,73 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="hidden flex-col justify-between bg-gradient-to-br from-brand-700 via-brand-600 to-indigo-500 p-12 text-white lg:flex">
-        <div className="flex items-center gap-2 text-lg font-semibold">
-          <Sparkles className="h-5 w-5" /> JobFinder AI
-        </div>
-        <div>
-          <h1 className="text-4xl font-semibold leading-tight">Seu recrutador pessoal, trabalhando 24 horas por dia.</h1>
-          <p className="mt-4 max-w-md text-brand-100">
-            Pesquisa vagas no Google, LinkedIn, Gupy, páginas de carreira e plataformas de emprego, calcula a compatibilidade com o seu perfil e avisa quando
-            surge uma oportunidade boa.
-          </p>
-        </div>
-        <p className="text-xs text-brand-200">Somente vagas reais, com link original. Nada de dados inventados.</p>
+    <div className="flex min-h-screen flex-col">
+      <div className="flex h-14 items-center gap-2 px-5 sm:px-8">
+        <span className="flex h-6 w-6 items-center justify-center rounded-[5px] bg-primary text-on-primary" aria-hidden>
+          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <circle cx="7" cy="7" r="3.6" />
+            <path d="M9.8 9.8 13 13" />
+          </svg>
+        </span>
+        <span className="text-13 font-semibold tracking-tight">JobFinder</span>
       </div>
-      <div className="flex items-center justify-center p-6">
-        <form onSubmit={submit} className="w-full max-w-sm space-y-4">
-          <div>
-            <h2 className="text-2xl font-semibold">{mode === "login" ? "Entrar" : "Criar conta"}</h2>
-            <p className="mt-1 text-sm text-slate-500">{mode === "login" ? "Acesse seu painel de oportunidades." : "Leva menos de um minuto."}</p>
-          </div>
-          {error && <Alert tone="error">{error}</Alert>}
-          {mode === "register" && (
+
+      <div className="flex flex-1 items-start justify-center px-5 pb-16 pt-[12vh]">
+        <div className="w-full max-w-[360px] animate-fade-in">
+          <h1 className="text-[22px] font-semibold tracking-[-0.015em]">{mode === "login" ? "Entrar" : "Criar conta"}</h1>
+          <p className="mt-1 text-13 text-ink-2">
+            {mode === "login" ? "Acompanhe as vagas encontradas para o seu perfil." : "Seus dados ficam só nesta instalação e podem ser excluídos quando quiser."}
+          </p>
+
+          <form onSubmit={submit} className="mt-7 space-y-4">
+            {error && <Alert tone="error">{error}</Alert>}
+            {mode === "register" && (
+              <label className="block">
+                <span className="label">Nome</span>
+                <input className="input h-9" required minLength={2} autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              </label>
+            )}
             <label className="block">
-              <span className="label">Nome</span>
-              <input className="input" required minLength={2} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <span className="label">E-mail</span>
+              <input className="input h-9" type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </label>
-          )}
-          <label className="block">
-            <span className="label">E-mail</span>
-            <input className="input" type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          </label>
-          <label className="block">
-            <span className="label">Senha</span>
-            <input
-              className="input"
-              type="password"
-              required
-              minLength={mode === "register" ? 8 : 1}
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-            />
-            {mode === "register" && <span className="mt-1 block text-xs text-slate-400">Mínimo de 8 caracteres, com letras e números.</span>}
-          </label>
-          {mode === "register" && (
-            <label className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-400">
-              <input type="checkbox" className="mt-0.5" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} required />
-              <span>
-                Autorizo o tratamento dos meus dados profissionais (perfil, currículo e preferências) exclusivamente para buscar e analisar vagas, conforme a LGPD.
-                Posso exportar ou excluir meus dados a qualquer momento em Configurações.
-              </span>
+            <label className="block">
+              <span className="label">Senha</span>
+              <input
+                className="input h-9"
+                type="password"
+                required
+                minLength={mode === "register" ? 8 : 1}
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+              />
+              {mode === "register" && <span className="mt-1.5 block text-xs text-ink-3">Mínimo de 8 caracteres, com letras e números.</span>}
             </label>
-          )}
-          <button className="btn-primary w-full" disabled={busy}>
-            {busy && <Spinner />} {mode === "login" ? "Entrar" : "Criar conta"}
-          </button>
-          <p className="text-center text-sm text-slate-500">
+            {mode === "register" && (
+              <label className="flex items-start gap-2.5 text-xs leading-5 text-ink-2">
+                <input type="checkbox" className="mt-[3px] h-3.5 w-3.5 accent-[var(--accent)]" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} required />
+                <span>
+                  Autorizo o tratamento dos meus dados profissionais (perfil, currículo e preferências) exclusivamente para buscar e analisar vagas, conforme a LGPD.
+                  Posso exportar ou excluir meus dados em Configurações.
+                </span>
+              </label>
+            )}
+            <button className="btn-primary h-9 w-full" disabled={busy}>
+              {busy && <Spinner />} {mode === "login" ? "Entrar" : "Criar conta"}
+            </button>
+          </form>
+
+          <p className="mt-6 border-t border-line pt-5 text-13 text-ink-2">
             {mode === "login" ? "Ainda não tem conta?" : "Já tem conta?"}{" "}
-            <button type="button" className="font-medium text-brand-600 hover:underline" onClick={() => setMode(mode === "login" ? "register" : "login")}>
-              {mode === "login" ? "Cadastre-se" : "Entrar"}
+            <button type="button" className="font-medium text-ink underline-offset-2 hover:underline" onClick={() => { setError(""); setMode(mode === "login" ? "register" : "login"); }}>
+              {mode === "login" ? "Criar conta" : "Entrar"}
             </button>
           </p>
-        </form>
+        </div>
       </div>
+
+      <p className="px-5 pb-6 text-center text-2xs text-ink-3">Somente vagas reais, sempre com o link original. Candidaturas só com a sua aprovação.</p>
     </div>
   );
 }

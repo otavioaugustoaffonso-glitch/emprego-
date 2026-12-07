@@ -1,13 +1,15 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ArrowUpRight, GitCompare } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
-import { Empty, Loading, PageHeader, ScoreRing } from "@/components/ui";
+import { ReactNode, Suspense, useEffect, useState } from "react";
+import { Empty, Loading, PageHeader, Score } from "@/components/ui";
 import { get } from "@/lib/api";
 import { fmtDate, MODE_LABEL, salaryLabel } from "@/lib/format";
 import type { JobDetail } from "@/lib/types";
+
+type Row = [string, (j: JobDetail) => ReactNode] | { group: string };
 
 function CompareTable() {
   const params = useSearchParams();
@@ -16,48 +18,61 @@ function CompareTable() {
   useEffect(() => {
     if (ids) get<JobDetail[]>(`/jobs/compare?ids=${ids}`).then(setJobs);
   }, [ids]);
-  if (!ids) return <Empty title="Selecione vagas para comparar">Na lista de vagas, marque “comparar” em 2 a 5 vagas.</Empty>;
-  if (!jobs) return <Loading />;
+  if (!ids)
+    return (
+      <div className="panel">
+        <Empty icon={<GitCompare className="h-4 w-4" />} title="Nenhuma vaga selecionada" action={<Link href="/vagas" className="btn-secondary">Ir para vagas</Link>}>
+          Na lista de vagas, marque de 2 a 5 vagas e clique em Comparar.
+        </Empty>
+      </div>
+    );
+  if (!jobs) return <Loading rows={8} />;
   const dimKeys = Object.keys(jobs[0]?.breakdown || {});
-  const rows: [string, (j: JobDetail) => React.ReactNode][] = [
-    ["Empresa", (j) => j.company || "Não informada"],
-    ["Local", (j) => j.location || "Não informado"],
-    ["Modalidade", (j) => (j.work_mode ? MODE_LABEL[j.work_mode] : "Não informada")],
-    ["Salário", (j) => salaryLabel(j) || "Não informado"],
+  const na = (s: string) => <span className="text-ink-3">{s}</span>;
+  const rows: Row[] = [
+    { group: "Vaga" },
+    ["Empresa", (j) => j.company || na("Não informada")],
+    ["Local", (j) => j.location || na("Não informado")],
+    ["Modalidade", (j) => (j.work_mode ? MODE_LABEL[j.work_mode] : na("Não informada"))],
+    ["Salário", (j) => salaryLabel(j) || na("Não informado")],
     ["Publicada", (j) => fmtDate(j.posted_at)],
     ["Fonte", (j) => j.source],
-    ...dimKeys.map((k) => [jobs[0].breakdown[k].label, (j: JobDetail) => (j.breakdown[k]?.score == null ? "—" : `${j.breakdown[k].score}%`)] as [string, (j: JobDetail) => React.ReactNode]),
-    ["Competências que faltam", (j) => j.analysis?.missing_skills?.map((m) => m.skill).join(", ") || "Nenhuma"],
-    ["Dificuldades", (j) => j.analysis?.difficulties?.length || 0],
+    { group: "Compatibilidade por critério" },
+    ...dimKeys.map((k) => [jobs[0].breakdown[k].label, (j: JobDetail) => (j.breakdown[k]?.score == null ? na("sem dados") : <Score score={j.breakdown[k].score!} />)] as Row),
+    { group: "Lacunas" },
+    ["Competências que faltam", (j) => j.analysis?.missing_skills?.map((m) => m.skill).join(", ") || na("Nenhuma")],
+    ["Dificuldades", (j) => <span className="tabular-nums">{j.analysis?.difficulties?.length || 0}</span>],
   ];
   return (
-    <div className="card overflow-x-auto">
-      <table className="w-full min-w-[640px] text-sm">
+    <div className="panel overflow-x-auto">
+      <table className="table-base min-w-[640px] [&_tbody_tr:hover]:bg-transparent">
         <thead>
-          <tr className="border-b border-slate-200 dark:border-slate-800">
-            <th className="w-48 p-3 text-left text-xs font-medium text-slate-500">Critério</th>
+          <tr>
+            <th className="w-48"><span className="sr-only">Critério</span></th>
             {jobs.map((j) => (
-              <th key={j.id} className="p-3 text-left align-top">
-                <div className="flex items-center gap-3">
-                  <ScoreRing score={j.score} size={48} />
-                  <div>
-                    <Link href={`/vagas/${j.id}`} className="font-semibold hover:text-brand-600">{j.title}</Link>
-                    <a href={j.url} target="_blank" rel="noopener noreferrer" className="mt-1 flex items-center gap-1 text-xs font-normal text-brand-600">
-                      Original <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </div>
-                </div>
+              <th key={j.id} className="h-auto py-3 align-top font-normal">
+                <Score score={j.score} />
+                <Link href={`/vagas/${j.id}`} className="mt-1.5 block text-13 font-semibold text-ink hover:underline">{j.title}</Link>
+                <a href={j.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-0.5 text-xs text-ink-3 hover:text-ink">
+                  Original <ArrowUpRight className="h-3 w-3" />
+                </a>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map(([label, fn]) => (
-            <tr key={label} className="border-b border-slate-100 last:border-0 dark:border-slate-800/60">
-              <td className="p-3 text-xs font-medium text-slate-500">{label}</td>
-              {jobs.map((j) => <td key={j.id} className="p-3">{fn(j)}</td>)}
-            </tr>
-          ))}
+          {rows.map((r, i) =>
+            "group" in r ? (
+              <tr key={i}>
+                <td colSpan={jobs.length + 1} className="bg-subtle py-1.5 text-2xs font-medium text-ink-3">{r.group}</td>
+              </tr>
+            ) : (
+              <tr key={i}>
+                <td className="text-xs text-ink-3">{r[0]}</td>
+                {jobs.map((j) => <td key={j.id}>{r[1](j)}</td>)}
+              </tr>
+            ),
+          )}
         </tbody>
       </table>
     </div>
@@ -67,7 +82,7 @@ function CompareTable() {
 export default function ComparePage() {
   return (
     <>
-      <PageHeader title="Comparar vagas" subtitle="Compatibilidade lado a lado, critério por critério." />
+      <PageHeader title="Comparar vagas" subtitle="Lado a lado, critério por critério." />
       <Suspense fallback={<Loading />}>
         <CompareTable />
       </Suspense>

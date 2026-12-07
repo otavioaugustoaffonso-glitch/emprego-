@@ -50,16 +50,19 @@ export function salaryLabel(j: { salary_min: number | null; salary_max: number |
   return `${range}${per}`;
 }
 
+/** Hierarquia por tom, não por arco-íris: só a faixa alta usa o acento. */
 export function scoreTone(score: number): string {
-  if (score >= 80) return "text-emerald-600 dark:text-emerald-400";
-  if (score >= 60) return "text-brand-600 dark:text-brand-400";
-  if (score >= 40) return "text-amber-600 dark:text-amber-400";
-  return "text-slate-500";
+  if (score >= 80) return "text-accent-ink";
+  if (score >= 60) return "text-ink";
+  if (score >= 40) return "text-ink-2";
+  return "text-ink-3";
 }
 
 export function scoreBg(score: number): string {
-  if (score >= 80) return "bg-emerald-500";
-  if (score >= 60) return "bg-brand-500";
-  if (score >= 40) return "bg-amber-500";
-  return "bg-slate-400";
+  if (score >= 80) return "bg-accent";
+  if (score >= 60) return "bg-ink-2";
+  if (score >= 40) return "bg-ink-3";
+  return "bg-line-strong";
 }
+
+export const APP_STATUS_ORDER = Object.keys(STATUS_LABEL);

@@ -2,58 +2,172 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-400: #818cf8;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-brand-900: #312e81;
-}
-
+/*
+ * JobFinder — design system
+ * Neutros levemente quentes + um único acento (verde-petróleo, "compatível").
+ * Hierarquia vem de tipografia, espaço e linhas finas — não de cor, sombra ou cartões.
+ */
 :root {
   color-scheme: light;
-  --viz-series-1: #257de0;
-  --viz-grid: #e5e7eb;
-  --viz-text: #64748b;
-  --tooltip-bg: #ffffff;
+  --canvas: #fafaf9;
+  --surface: #ffffff;
+  --subtle: #f4f4f2;
+  --hover: #efefec;
+  --line: #e8e7e4;
+  --line-strong: #d7d6d2;
+  --ink: #17171a;
+  --ink-2: #57575e;
+  --ink-3: #8b8b92;
+  --accent: #0d7a5f;
+  --accent-ink: #0a5c48;
+  --accent-soft: #e7f3ef;
+  --warn: #a15c07;
+  --warn-soft: #fbf3e4;
+  --danger: #b4321f;
+  --danger-soft: #fbecea;
+  --primary: #17171a;
+  --primary-hover: #2e2e33;
+  --on-primary: #ffffff;
+  --focus: rgb(13 122 95 / 0.28);
+  --viz: #6b6b73;
+  --viz-hover: #17171a;
+  --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -6px rgb(0 0 0 / 0.12);
 }
 .dark {
   color-scheme: dark;
-  --viz-series-1: #338ced;
-  --viz-grid: #1f2937;
-  --viz-text: #94a3b8;
-  --tooltip-bg: #0f172a;
+  --canvas: #0b0b0c;
+  --surface: #111113;
+  --subtle: #18181b;
+  --hover: #1e1e22;
+  --line: #242428;
+  --line-strong: #323238;
+  --ink: #ececee;
+  --ink-2: #a3a3ab;
+  --ink-3: #6f6f78;
+  --accent: #3cc39b;
+  --accent-ink: #6fd9b8;
+  --accent-soft: #0f2b23;
+  --warn: #e0a54a;
+  --warn-soft: #2a1f0e;
+  --danger: #f0806f;
+  --danger-soft: #2e1512;
+  --primary: #ececee;
+  --primary-hover: #ffffff;
+  --on-primary: #111113;
+  --focus: rgb(60 195 155 / 0.3);
+  --viz: #8e8e97;
+  --viz-hover: #ececee;
+  --shadow-pop: 0 0 0 1px #2a2a2f, 0 12px 32px -8px rgb(0 0 0 / 0.6);
 }
 
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --shadow-pop: var(--shadow-pop);
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-13: 0.8125rem;
+  --text-13--line-height: 1.25rem;
+  --animate-fade-in: fade-in 140ms ease-out;
+  --animate-slide-up: slide-up 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-in: slide-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes slide-up { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+@keyframes slide-in { from { transform: translateX(16px); opacity: 0 } to { transform: none; opacity: 1 } }
+
+html { -webkit-text-size-adjust: 100%; }
 body {
-  @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased;
+  @apply bg-canvas text-ink font-sans antialiased;
+  font-size: 14px;
+  font-feature-settings: "cv11", "ss01";
+  text-rendering: optimizeLegibility;
+}
+::selection { background: var(--accent-soft); color: var(--ink); }
+svg.lucide { stroke-width: 1.75; flex-shrink: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+input, select, textarea, button { font: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
 
-@utility card {
-  @apply rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900;
+/* ---------- Superfícies ---------- */
+@utility panel {
+  @apply rounded-lg border border-line bg-surface;
 }
+@utility card {
+  @apply rounded-lg border border-line bg-surface;
+}
+@utility divider {
+  @apply border-t border-line;
+}
+
+/* ---------- Formulários ---------- */
 @utility input {
-  @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950;
+  @apply h-8 w-full rounded-md border border-line-strong bg-surface px-2.5 text-13 text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-ink-3 hover:border-ink-3 focus:border-accent focus:shadow-[0_0_0_3px_var(--focus)] disabled:cursor-not-allowed disabled:opacity-60;
 }
 @utility label {
-  @apply mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400;
+  @apply mb-1.5 block text-xs font-medium text-ink-2;
 }
+
+/* ---------- Botões ---------- */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex h-8 shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-13 font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-50;
 }
 @utility btn-primary {
-  @apply btn bg-brand-600 text-white hover:bg-brand-700;
+  @apply btn bg-primary text-on-primary hover:bg-primary-hover;
 }
 @utility btn-secondary {
-  @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800;
+  @apply btn border border-line-strong bg-surface text-ink shadow-[0_1px_0_rgb(0_0_0/0.03)] hover:border-ink-3 hover:bg-subtle;
 }
 @utility btn-ghost {
-  @apply btn text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800;
+  @apply btn text-ink-2 hover:bg-hover hover:text-ink;
 }
 @utility btn-danger {
-  @apply btn bg-rose-600 text-white hover:bg-rose-700;
+  @apply btn border border-line-strong bg-surface text-danger hover:border-danger hover:bg-danger-soft;
+}
+@utility btn-sm {
+  @apply h-7 px-2.5 text-xs;
+}
+@utility btn-icon {
+  @apply btn h-8 w-8 px-0 text-ink-2 hover:bg-hover hover:text-ink;
+}
+
+/* ---------- Tabelas ---------- */
+@utility table-base {
+  @apply w-full border-collapse text-left text-13;
+  & th { @apply h-9 whitespace-nowrap border-b border-line px-3 text-xs font-medium text-ink-3; }
+  & td { @apply border-b border-line px-3 py-2.5 align-middle; }
+  & tbody tr { @apply transition-colors duration-100; }
+  & tbody tr:hover { @apply bg-subtle; }
+  & tbody tr:last-child td { @apply border-b-0; }
+}
+
+/* ---------- Texto ---------- */
+@utility link {
+  @apply text-accent-ink underline-offset-2 hover:underline;
+}
+@utility kbd {
+  @apply inline-flex h-5 min-w-5 items-center justify-center rounded border border-line bg-subtle px-1 font-mono text-2xs text-ink-2;
 }

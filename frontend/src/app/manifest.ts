@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Seu recrutador pessoal: vagas reais com compatibilidade explicada.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f8fafc",
-    theme_color: "#4f46e5",
+    background_color: "#fafaf9",
+    theme_color: "#17171a",
     lang: "pt-BR",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },

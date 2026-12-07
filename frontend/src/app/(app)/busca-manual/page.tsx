@@ -1,23 +1,24 @@
 "use client";
 
-import { Building2, Globe2, Laptop, MapPin, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useToast } from "@/components/app-shell";
-import { JobCard } from "@/components/job-card";
-import { Alert, Card, Empty, Field, PageHeader, Spinner, TagInput, Toggle } from "@/components/ui";
+import { JobTable } from "@/components/job-card";
+import { Alert, Empty, Field, PageHeader, Section, Segmented, Spinner, TagInput, Toggle } from "@/components/ui";
 import { get, post } from "@/lib/api";
 import type { JobItem, SearchRun, Source } from "@/lib/types";
 
 const PRESETS = [
-  { key: "keywords", label: "Palavras-chave", icon: Search },
-  { key: "company", label: "Empresa específica", icon: Building2 },
-  { key: "region", label: "Cargo e região", icon: MapPin },
-  { key: "international", label: "Internacionais", icon: Globe2 },
-  { key: "remote", label: "Somente remotas", icon: Laptop },
+  { value: "keywords", label: "Palavras-chave" },
+  { value: "company", label: "Empresa" },
+  { value: "region", label: "Cargo e região" },
+  { value: "international", label: "Internacionais" },
+  { value: "remote", label: "Remotas" },
 ] as const;
+type Mode = (typeof PRESETS)[number]["value"];
 
 export default function ManualSearchPage() {
-  const [mode, setMode] = useState<(typeof PRESETS)[number]["key"]>("keywords");
+  const [mode, setMode] = useState<Mode>("keywords");
   const [titles, setTitles] = useState<string[]>([]);
   const [keywords, setKeywords] = useState<string[]>([]);
   const [locations, setLocations] = useState<string[]>([]);
@@ -34,7 +35,7 @@ export default function ManualSearchPage() {
   useEffect(() => {
     get<Source[]>("/sources").then(setSources);
   }, []);
-  const selectMode = (m: typeof mode) => {
+  const selectMode = (m: Mode) => {
     setMode(m);
     setRemote(m === "remote");
     if (m === "international" || m === "remote") setInternational(true);
@@ -61,52 +62,69 @@ export default function ManualSearchPage() {
 
   return (
     <>
-      <PageHeader title="Busca manual" subtitle="Pesquise agora, sem esperar o agendamento. Os resultados também ficam salvos na lista de vagas." />
-      <div className="mb-4 flex flex-wrap gap-2">
-        {PRESETS.map(({ key, label, icon: Icon }) => (
-          <button key={key} onClick={() => selectMode(key)} className={mode === key ? "btn-primary" : "btn-secondary"}>
-            <Icon className="h-4 w-4" /> {label}
-          </button>
-        ))}
-      </div>
-      <Card>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Cargos" hint="Vazio = cargos desejados do seu perfil"><TagInput value={titles} onChange={setTitles} placeholder="Ex.: Analista de Dados" /></Field>
-          <Field label="Palavras-chave"><TagInput value={keywords} onChange={setKeywords} placeholder="Ex.: Power BI" /></Field>
-          {(mode === "region" || mode === "keywords") && <Field label="Regiões"><TagInput value={locations} onChange={setLocations} placeholder="Ex.: Campinas, SP" tone="gray" /></Field>}
-          {mode === "company" && (
-            <Field label="Empresas" hint="Nome da empresa ou identificador da página de carreiras (Greenhouse/Lever/Ashby), ex.: stone, nubank">
-              <TagInput value={companies} onChange={setCompanies} tone="gray" />
+      <PageHeader title="Pesquisar" subtitle="Rode uma pesquisa agora, sem esperar o agendamento. O resultado também fica salvo em Vagas." />
+
+      <Section
+        title={<Segmented options={[...PRESETS]} value={mode} onChange={selectMode} className="max-w-full overflow-x-auto" />}
+        bodyClassName="space-y-5"
+      >
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field label="Cargos" hint="Vazio usa os cargos desejados do seu perfil.">
+            <TagInput value={titles} onChange={setTitles} placeholder="Ex.: Analista de Dados" />
+          </Field>
+          <Field label="Palavras-chave">
+            <TagInput value={keywords} onChange={setKeywords} placeholder="Ex.: Power BI" />
+          </Field>
+          {(mode === "region" || mode === "keywords") && (
+            <Field label="Regiões">
+              <TagInput value={locations} onChange={setLocations} placeholder="Ex.: Campinas, SP" />
             </Field>
           )}
-          <div className="flex flex-wrap items-center gap-6 md:col-span-2">
-            <Toggle checked={remote} onChange={setRemote} label="Somente remotas" />
-            <Toggle checked={international} onChange={setInternational} label="Incluir vagas internacionais" />
-          </div>
-          <div className="md:col-span-2">
-            <span className="label">Fontes (nenhuma marcada = todas as ativas e configuradas)</span>
-            <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-1 text-sm">
-              {usable.map((s) => (
-                <label key={s.key} className="flex items-center gap-1.5">
-                  <input type="checkbox" checked={chosen.includes(s.key)} onChange={() => setChosen(chosen.includes(s.key) ? chosen.filter((k) => k !== s.key) : [...chosen, s.key])} /> {s.name}
+          {mode === "company" && (
+            <Field label="Empresas" hint="Nome da empresa ou identificador da página de carreiras (Greenhouse, Lever, Ashby), ex.: stone, nubank.">
+              <TagInput value={companies} onChange={setCompanies} />
+            </Field>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-x-8 gap-y-3">
+          <Toggle checked={remote} onChange={setRemote} label="Somente remotas" />
+          <Toggle checked={international} onChange={setInternational} label="Incluir vagas internacionais" />
+        </div>
+        <fieldset>
+          <legend className="label">Fontes <span className="font-normal text-ink-3">· nenhuma marcada usa todas as ativas</span></legend>
+          <div className="flex flex-wrap gap-1.5">
+            {usable.map((s) => {
+              const on = chosen.includes(s.key);
+              return (
+                <label key={s.key} className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs transition-colors ${on ? "border-ink-3 bg-subtle text-ink" : "border-line text-ink-2 hover:border-line-strong"}`}>
+                  <input type="checkbox" className="h-3 w-3 accent-[var(--accent)]" checked={on} onChange={() => setChosen(on ? chosen.filter((k) => k !== s.key) : [...chosen, s.key])} />
+                  {s.name}
                 </label>
-              ))}
-            </div>
+              );
+            })}
           </div>
+        </fieldset>
+        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+          <button className="btn-primary" onClick={run} disabled={busy}>
+            {busy ? <Spinner /> : <Search className="h-4 w-4" />} {busy ? "Pesquisando…" : "Pesquisar"}
+          </button>
+          {busy && <span className="text-xs text-ink-3">Consultando as fontes dentro dos limites de cada uma. Pode levar de 1 a 3 minutos.</span>}
         </div>
-        <div className="mt-4 flex items-center gap-3">
-          <button className="btn-primary" onClick={run} disabled={busy}>{busy ? <Spinner /> : <Search className="h-4 w-4" />} Pesquisar agora</button>
-          {busy && <span className="text-sm text-slate-500">Consultando as fontes respeitando os limites de cada uma… pode levar 1–3 minutos.</span>}
-        </div>
-      </Card>
+      </Section>
 
       {result && (
-        <div className="mt-6 space-y-3">
-          <Alert tone={result.status === "failed" ? "error" : result.errors.length ? "warn" : "success"}>
-            {result.total_fetched} vagas coletadas · {result.total_new} novas · {result.total_duplicates} duplicadas removidas
-            {result.errors.map((e, i) => <div key={i} className="text-xs">⚠ {e.source}: {e.message}</div>)}
+        <div className="mt-6 animate-slide-up space-y-3">
+          <Alert tone={result.status === "failed" ? "error" : result.errors.length ? "warn" : "success"} title={`${result.total_new} vaga(s) nova(s)`}>
+            {result.total_fetched} coletadas · {result.total_duplicates} duplicadas removidas
+            {result.errors.length > 0 && (
+              <ul className="mt-1.5 space-y-0.5 text-xs">
+                {result.errors.map((e, i) => <li key={i}><span className="font-medium">{e.source}:</span> {e.message}</li>)}
+              </ul>
+            )}
           </Alert>
-          {jobs.length ? jobs.map((j) => <JobCard key={j.id} job={j} />) : <Empty title="Nenhuma vaga nova nesta pesquisa">As vagas já conhecidas continuam na lista de vagas.</Empty>}
+          <div className="panel">
+            {jobs.length ? <JobTable jobs={jobs} /> : <Empty title="Nenhuma vaga nova nesta pesquisa">As vagas já conhecidas continuam na lista de vagas.</Empty>}
+          </div>
         </div>
       )}
     </>
