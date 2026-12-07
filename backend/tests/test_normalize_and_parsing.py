@@ -131,3 +131,12 @@ def test_stack_outside_requirements_counts_as_desirable():
     r = extract_job_requirements("Software Engineer", desc)
     assert r["skills_required"] == []
     assert {"React", "Kubernetes", "AWS"} <= set(r["skills_desirable"])
+
+
+def test_supabase_pooler_host_alternatives():
+    from app.db.session import candidate_urls
+
+    u = "postgresql://u.ref:p@aws-0-sa-east-1.pooler.supabase.com:6543/postgres"
+    c = candidate_urls(u)
+    assert c[0] == u and "aws-1-sa-east-1.pooler.supabase.com" in c[1]
+    assert candidate_urls("postgresql://a:b@localhost/db") == ["postgresql://a:b@localhost/db"]
