@@ -37,7 +37,7 @@ export default function ReportsPage() {
         <Stat label="Candidaturas movimentadas" value={r.applications_updated.length} />
       </div>
       {r.new_jobs === 0 ? <Empty title="Nenhuma vaga nova nos últimos 7 dias">Rode uma pesquisa no painel ou ajuste os perfis de busca.</Empty> : (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card title="Melhores vagas da semana" className="lg:col-span-2">
             <ul className="divide-y divide-slate-100 dark:divide-slate-800">
               {r.top_jobs.map((j) => (

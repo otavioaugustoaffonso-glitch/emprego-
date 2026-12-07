@@ -164,7 +164,7 @@ export default function SettingsPage() {
           <div className="grid gap-4 xl:grid-cols-2">{integrations.map((it) => <IntegrationCard key={it.provider} it={it} onChange={loadIntegrations} />)}</div>
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card title="Pesos da compatibilidade" actions={<button className="btn-ghost text-xs" onClick={() => setPrefs({ ...prefs, match_weights: { ...prefs.default_weights } })}><RotateCcw className="h-3.5 w-3.5" /> Padrão</button>}>
             <p className="mb-3 text-xs text-slate-500">Quanto cada critério pesa na nota final. Critérios sem informação na vaga são ignorados (não contam como zero).</p>
             <div className="space-y-2.5">
@@ -186,7 +186,7 @@ export default function SettingsPage() {
         </div>
         <button className="btn-primary" onClick={savePrefs} disabled={saving}>{saving ? <Spinner /> : <Save className="h-4 w-4" />} Salvar pesos e empresas</button>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card title="Alterar senha">
             <div className="space-y-3">
               <Field label="Senha atual"><input className="input" type="password" autoComplete="current-password" value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} /></Field>

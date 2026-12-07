@@ -112,6 +112,33 @@ docker compose down               # parar (os dados ficam no volume pgdata)
 Em produção atrás de HTTPS, defina `COOKIE_SECURE=true` e ajuste `CORS_ORIGINS`.
 Para impedir novos cadastros após criar sua conta, use `ALLOW_REGISTRATION=false`.
 
+## Publicar na internet para usar no celular (Supabase + Railway)
+
+O `Dockerfile` da raiz gera **um único serviço** com a tela, a API e o agendador embutido
+(`TASK_MODE=embedded`, sem Redis). O banco fica no Supabase.
+
+1. **Supabase:** no projeto, *Connect* → **Session pooler** → copie a URL
+   (`postgresql://postgres.<ref>:[SENHA]@aws-…pooler.supabase.com:5432/postgres`).
+   Se não souber a senha do banco: *Project Settings → Database → Reset database password*.
+   As tabelas são criadas automaticamente na primeira inicialização (já criadas se você seguiu o assistente).
+2. **Railway:** *New Project → Deploy from GitHub repo* → escolha este repositório e o ramo do projeto.
+   O `railway.json` já indica o Dockerfile e o teste de saúde (`/api/health`).
+3. Em **Variables**, adicione:
+
+   | Variável | Valor |
+   |---|---|
+   | `DATABASE_URL` | a URL do *Session pooler* com a senha |
+   | `SECRET_KEY` | um texto aleatório longo (ex.: `openssl rand -hex 32`) |
+   | `COOKIE_SECURE` | `true` |
+   | `CORS_ORIGINS` | o endereço gerado, ex.: `https://jobfinder.up.railway.app` |
+
+4. Em **Settings → Networking → Generate Domain** para obter o link.
+5. Abra o link no celular, crie sua conta e depois defina `ALLOW_REGISTRATION=false` para ninguém mais se cadastrar.
+6. No celular: menu do navegador → **Adicionar à tela inicial** (abre em tela cheia, como app).
+
+Não mantenha mais de uma réplica: o agendador embutido deve rodar em uma só instância.
+As chaves de API (SerpAPI, IA, Telegram…) podem ser cadastradas depois pela tela Configurações.
+
 ## Executar sem Docker
 
 Requisitos: Python 3.12+, Node 20+, PostgreSQL 14+ e (opcional) Redis.

@@ -145,11 +145,35 @@ export default function ApplicationsPage() {
 
   return (
     <>
-      <PageHeader title="Candidaturas" subtitle="Arraste os cartões entre as etapas. Abra um cartão para registrar observações, contatos, etapas e lembretes." />
+      <PageHeader title="Candidaturas" subtitle="Toque num cartão para mudar a etapa e registrar observações, contatos e lembretes. No computador, também dá para arrastar entre as etapas." />
       {apps.length === 0 ? (
         <Empty title="Nenhuma vaga em acompanhamento">Abra uma vaga e mude a etapa para “Interessante” ou “Quero me candidatar”.</Empty>
       ) : (
-        <div className="flex gap-4 overflow-x-auto pb-4">
+        <>
+        {/* Celular: lista agrupada por etapa (arrastar não funciona em tela de toque) */}
+        <div className="space-y-5 lg:hidden">
+          {COLUMNS.map((col) => {
+            const items = apps.filter((a) => a.status === col);
+            if (!items.length) return null;
+            return (
+              <section key={col}>
+                <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{STATUS_LABEL[col]} <Badge>{items.length}</Badge></h2>
+                <div className="space-y-2">
+                  {items.map((a) => (
+                    <button key={a.id} onClick={() => setOpen(a.id)} className="card flex w-full items-center gap-3 p-3 text-left text-sm active:bg-slate-50 dark:active:bg-slate-800">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium">{a.job?.title}</div>
+                        <div className="text-xs text-slate-500">{a.job?.company || "Empresa não informada"}</div>
+                      </div>
+                      {a.score != null && <span className="text-xs font-semibold text-slate-500">{a.score}%</span>}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+        <div className="hidden gap-4 overflow-x-auto pb-4 lg:flex">
           {COLUMNS.map((col) => {
             const items = apps.filter((a) => a.status === col);
             return (
@@ -175,6 +199,7 @@ export default function ApplicationsPage() {
             );
           })}
         </div>
+        </>
       )}
       {open && <Drawer id={open} onClose={() => setOpen(null)} onChange={load} />}
     </>

@@ -133,7 +133,7 @@ export default function ProfilePage() {
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card title="Dados profissionais">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Nome completo"><input className="input" value={p.full_name || ""} onChange={(e) => set("full_name", e.target.value)} /></Field>

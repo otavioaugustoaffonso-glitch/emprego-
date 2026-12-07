@@ -4,9 +4,13 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "JobFinder AI", template: "%s · JobFinder AI" },
   description: "Buscador inteligente de vagas de emprego com matching por IA.",
+  appleWebApp: { capable: true, title: "JobFinder", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
     { media: "(prefers-color-scheme: dark)", color: "#020617" },

@@ -48,7 +48,7 @@ export default function NotificationsPage() {
     <>
       <PageHeader title="Notificações" subtitle="Alertas de novas vagas no sistema, por e-mail e Telegram — sem repetir a mesma vaga."
         actions={<button className="btn-secondary" onClick={() => post("/notifications/read-all").then(load)}><CheckCheck className="h-4 w-4" /> Marcar todas como lidas</button>} />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
           {data.items.length === 0 ? <Empty title="Nenhuma notificação ainda" /> : data.items.map((n) => (
             <div key={n.id} className={`card flex gap-3 p-4 ${n.read ? "opacity-70" : ""}`}>

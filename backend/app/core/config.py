@@ -5,7 +5,7 @@ Configurações (armazenado criptografado no banco).
 """
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -61,6 +61,15 @@ class Settings(BaseSettings):
     # Limites do matching com IA por execução (controle de custo)
     ai_max_jobs_per_run: int = 15
     ai_min_rule_score: int = 50
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg_driver(cls, v: str) -> str:
+        """Aceita a URL como o Supabase/Railway/Render fornecem (postgres:// ou postgresql://)."""
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
 
     @property
     def cors_origin_list(self) -> list[str]:
